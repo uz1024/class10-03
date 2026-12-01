@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный урок — Модульный фреймворк (10 класс)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border-color: #E2E8F0;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --success-bg: #DCFCE7;
+      --success-border: #16A34A;
+      --success-text: #15803D;
+      --danger-bg: #FFE4E6;
+      --danger-border: #E11D48;
+      --danger-text: #BE123C;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: #0F172A;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .option-card:hover {
+      border-color: #93C5FD;
+      background: #F8FAFC;
+    }
+
+    .option-card.selected {
+      border-color: #2563EB;
+      background: #EFF6FF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .option-indicator {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #94A3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: #FFFFFF;
+      color: transparent;
+    }
+
+    .option-card.selected .option-indicator {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .timer-warn {
+      background-color: #FEF3C7 !important;
+      border-color: #F59E0B !important;
+      color: #B45309 !important;
+    }
+
+    .timer-danger {
+      background-color: #FFE4E6 !important;
+      border-color: #E11D48 !important;
+      color: #BE123C !important;
+      animation: pulse-danger 1s infinite;
+    }
+
+    @keyframes pulse-danger {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .giant-score {
+      font-size: clamp(4.5rem, 16vw, 13rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    select.pair-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select.pair-select:focus {
+      border-color: #2563EB;
+    }
+
+    input.code-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 18px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    input.code-input:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- СКРЫТАЯ ПАНЕЛЬ УЧИТЕЛЯ (Alt+S или 5 кликов по верхнему бейджу) -->
+  <div id="teacherPanel" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white p-5 rounded-2xl shadow-2xl border border-slate-700 max-w-md w-full">
+    <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Панель учителя (Тест / Демо)</span>
+      </div>
+      <button id="closeTeacherPanelBtn" type="button" class="text-slate-300 hover:text-white text-xs px-2.5 py-1 rounded bg-slate-800 cursor-pointer">
+        Закрыть (Alt+S)
+      </button>
+    </div>
+    <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+      Расписание автостарта: <b>10:40</b> (60 мин, зачёт за 3 ур.), <b>11:30</b> (35 мин, зачёт за 2 ур.), <b>11:55</b> (60 мин), <b>12:20</b> (35 мин).
+    </p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button id="btnForceStart60" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+        ▶ Старт 60 мин (3 ур.)
+      </button>
+      <button id="btnForceStart35" type="button" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+        ▶ Старт 35 мин (2 ур.)
+      </button>
+      <button id="btnForceWaiting" type="button" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        ⏳ Экран ожидания
+      </button>
+      <button id="btnForceEndScreen" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        🏁 Финальный экран
+      </button>
+      <button id="btnResetProgress" type="button" class="col-span-2 bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        ↺ Сбросить баллы, паузу и сгенерировать новый вариант
+      </button>
+    </div>
+    <div>
+      <div class="text-[11px] text-slate-400 mb-1.5 uppercase font-bold">Быстрый переход к этапу:</div>
+      <div class="grid grid-cols-5 gap-1.5" id="teacherStageJump"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ОДНОКРАТНОЙ ПАУЗЫ УЧЕНИКА (ДО 5 МИНУТ) -->
+  <div id="pauseOverlay" class="hidden fixed inset-0 z-40 bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-400 shadow-2xl max-w-lg w-full p-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold uppercase tracking-wider mb-4">
+        ⏸ Урок поставлен на паузу
+      </div>
+      <h3 class="text-2xl font-black text-slate-900 mb-2">Личный перерыв (до 5 минут)</h3>
+      <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+        Таймер текущего этапа остановлен. Когда будете готовы продолжить или когда истекут 5 минут, урок автоматически возобновится с той же секунды.
+      </p>
+      <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl py-5 px-6 mb-6">
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-800 mb-1">Осталось времени паузы:</div>
+        <div id="pauseCountdownDisplay" class="font-mono-code text-5xl font-black text-amber-600">05:00</div>
+      </div>
+      <button id="btnResumeFromPause" type="button" class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+        ▶ Вернуться к уроку досрочно
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. ЭКРАН ОЖИДАНИЯ ДО НАЧАЛА УРОКА -->
+  <div id="waitingScreen" class="flex-1 flex flex-col items-center justify-center p-4 md:p-8">
+    <div class="max-w-4xl w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-12 text-center relative overflow-hidden">
+      <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500"></div>
+
+      <!-- Бейдж для вызова панели учителя (5 кликов) -->
+      <div id="secretTeacherBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold tracking-wider uppercase mb-6 cursor-pointer" title="Нажмите 5 раз или Alt+S для панели учителя">
+        <span id="courseMetaBadge">10 КЛАСС • ИНФОРМАТИКА И ИТ</span>
+        <span>•</span>
+        <span id="waitingBadgeModeText">ПОВТОРЕНИЕ И ЗАКРЕПЛЕНИЕ</span>
+      </div>
+
+      <h1 id="waitingChapterTitle" class="text-3xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-4">
+        Название главы учебника
+      </h1>
+      <p id="waitingChapterSubtitle" class="text-base md:text-lg text-slate-600 max-w-2xl mx-auto mb-8">
+        Автоматический интерактивный урок из <b>10 этапов</b>. Приготовьте учебник и тетрадь с конспектом.
+      </p>
+
+      <!-- Таймер до ТОЛЬКО БЛИЖАЙШЕГО времени старта -->
+      <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 md:p-8 max-w-2xl mx-auto mb-8">
+        <div id="waitingTargetSlotLabel" class="text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-2">
+          ДО БЛИЖАЙШЕГО АВТОМАТИЧЕСКОГО СТАРТА ОСТАЛОСЬ:
+        </div>
+        <div id="waitingCountdown" class="font-mono-code text-5xl md:text-7xl font-black text-blue-600 tracking-tight my-3">
+          00:00:00
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-slate-600 mt-4 pt-3 border-t border-slate-200">
+          <div>Текущее время: <span id="systemClockDisplay" class="font-mono-code font-bold text-slate-900">--:--:--</span></div>
+          <span class="text-slate-300">|</span>
+          <div>Ближайший старт: <span id="waitingNearestStartInfo" class="font-extrabold text-blue-700">--:--</span></div>
+        </div>
+      </div>
+
+      <!-- Памятка для ученика -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-3xl mx-auto">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-blue-700 font-extrabold text-sm mb-1">📖 1. Учебник и перерыв</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Держите открытыми конспект и учебник. Один раз за урок доступна кнопка <b>Паузы (до 5 минут)</b>, если нужно отлучиться.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-emerald-700 font-extrabold text-sm mb-1">🎯 2. Условие зачёта этапа</div>
+          <p id="waitingPassRuleDesc" class="text-xs text-slate-600 leading-relaxed">
+            Пройдите требуемые уровни этапа, чтобы флаг усвоения наверху переключился на <b class="text-emerald-700">ДОСТАТОЧНО (+1 балл)</b>.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-amber-700 font-extrabold text-sm mb-1">🛡️ 3. Защита от прокликивания</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            На чтение каждого вопроса выделяется время перед активацией кнопки ответа. При ошибках растёт штрафная пауза и меняется вариант.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ЭКРАН АКТИВНОГО УРОКА -->
+  <div id="lessonScreen" class="hidden flex-1 flex flex-col">
+    <!-- ВЕРХНЯЯ ЗАКРЕПЛЕННАЯ ПАНЕЛЬ -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col gap-2.5">
+        <!-- Верхний ряд шапки -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="headerStageBadge" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-extrabold text-xs uppercase tracking-wider cursor-pointer" title="5 кликов или Alt+S — панель учителя">
+              Этап 1 из 10
+            </span>
+            <div>
+              <h2 id="headerStageTitle" class="text-base md:text-lg font-extrabold text-slate-900 leading-snug">
+                Название этапа
+              </h2>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span id="headerStageRef">§ 1.01</span>
+                <span>•</span>
+                <span id="headerStageSubtitle" class="font-medium text-slate-600">Продвижение: Знание → Понимание → Применение</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Индикатор 10 этапов (точки) и счётчик баллов -->
+          <div class="flex items-center gap-4">
+            <div id="stageDotsContainer" class="hidden lg:flex items-center gap-1.5"></div>
+            <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
+              <div class="text-xs font-bold text-slate-600">Баллы:</div>
+              <div id="headerTotalScore" class="font-mono-code text-sm font-black text-slate-900">0 / 10</div>
+              <div id="headerBonusScore" class="font-mono-code text-xs font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700" title="Бонусные баллы за дополнительные задания">+0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд шапки: Флаг усвоения этапа, Кнопка паузы и Таймер этапа -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <!-- Флаг усвоения -->
+          <div id="headerMasteryFlag" class="px-3.5 py-2 rounded-xl border text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-rose-50 border-rose-300 text-rose-800">
+            <span id="headerMasteryIcon" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span id="headerMasteryText">УСВОЕНИЕ: НЕДОСТАТОЧНО (0 БАЛЛОВ)</span>
+          </div>
+
+          <!-- Блок паузы и таймера текущего этапа -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btnStudentPause" type="button" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+              <span>⏸ Пауза (1 раз • до 5 мин)</span>
+            </button>
+
+            <div id="headerTimerBox" class="flex items-center gap-2.5 px-4 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Осталось на этап:</span>
+              <span id="headerStageTimer" class="font-mono-code text-xl md:text-2xl font-black tracking-tight">05:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ ЭТАПА -->
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1 flex flex-col gap-5">
+      <!-- Степпер уровней внутри текущего этапа -->
+      <div id="levelStepper" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- Карточка активного задания -->
+      <div id="taskWorkspace" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 flex-1 flex flex-col justify-between"></div>
+    </main>
+  </div>
+
+  <!-- 3. ФИНАЛЬНЫЙ ЭКРАН (ДЛЯ УЧИТЕЛЯ ЧЕРЕЗ ВЕСЬ КЛАСС) -->
+  <div id="finalScreen" class="hidden flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-emerald-100">
+    <div id="finalCard" class="max-w-5xl w-full rounded-3xl border-4 border-emerald-500 p-8 md:p-12 text-center shadow-xl bg-white">
+      <div id="finalStatusBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-emerald-100 text-emerald-800 border border-emerald-300">
+        УРОК ЗАВЕРШЁН • ИТОГОВЫЙ РЕЗУЛЬТАТ
+      </div>
+
+      <h1 id="finalChapterTitle" class="text-xl md:text-2xl font-extrabold text-slate-700 mt-1">
+        Название главы учебника
+      </h1>
+
+      <!-- Сверхкрупный балл для обзора учителем через весь класс -->
+      <div id="finalGiantScore" class="giant-score font-mono-code font-black my-4 text-emerald-600">
+        0 / 10
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4 mb-8">
+        <div class="px-5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-700">
+          Выполнено уровней: <span id="finalLevelsCount" class="font-mono-code font-black text-slate-900">0 / 30</span>
+        </div>
+        <div class="px-5 py-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-sm font-bold text-indigo-900">
+          Бонус-заданий сверх нормы: <span id="finalBonusCount" class="font-mono-code font-black text-indigo-700">+0</span>
+        </div>
+      </div>
+
+      <!-- Сводка по каждому из 10 этапов -->
+      <div id="finalStageBreakdown" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-left"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /***********************************************************************
+       * 0. УТИЛИТЫ РАНДОМИЗАЦИИ (ДОСТУПНЫ ВО ВСЕХ МОДУЛЯХ ЭТАПОВ)
+       ***********************************************************************/
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function pickOne(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function pickMany(arr, count) {
+        return shuffle(arr).slice(0, count);
+      }
+
+      /***********************************************************************
+       * 1. МЕТАДАННЫЕ ГЛАВЫ И ИЗОЛИРОВАННЫЕ МОДУЛИ ЭТАПОВ (1..10 + БОНУСЫ)
+       * ---------------------------------------------------------------------
+       * КАК СОБИРАТЬ УРОК ВРУЧНУЮ ИЗ ОТДЕЛЬНЫХ ПРОМПТОВ:
+       * Каждый объект STAGE_01 ... STAGE_10 полностью автономен и не влияет
+       * на соседние разделы.
+       *
+       * Контракт модуля этапа:
+       * {
+       *   id: 1..10,
+       *   title: "Полное название этапа",
+       *   shortName: "Краткое имя для итоговой сводки",
+       *   ref: "§ X.XX, стр. Y–Z",
+       *   duration60Sec: 360, // длительность в 60-минутной версии (сек)
+       *   duration35Sec: 180, // длительность в 35-минутной версии (сек)
+       *   levels: [
+       *     function generateLevel1() { return TaskObject; }, // Уровень 1: Знание
+       *     function generateLevel2() { return TaskObject; }, // Уровень 2: Понимание
+       *     function generateLevel3() { return TaskObject; }  // Уровень 3: Применение
+       *   ]
+       * }
+       *
+       * Поддерживаемые форматы TaskObject:
+       * 1) type: "single"   -> options: [{ label, correct: true/false }, ...]
+       * 2) type: "multi"    -> options: [{ label, correct: true/false }, ...]
+       * 3) type: "matching" -> pairs: [{ left, right }], choices: ["...", "..."]
+       * 4) type: "input"    -> expectedAnswer: "...", placeholder: "...", helperAlphabet: "..."
+       ***********************************************************************/
+	const LESSON_META = {
+        StorageKey: "lesson_it10_ch3_monitoring_control_v1",
+        courseBadge: "10/11 КЛАСС • ИНФОРМАТИКА И ИТ",
+        chapterTitle: "Глава 3. Мониторинг и управление (стр. 54–60)",
+        chapterSubtitle: "Автоматический интерактивный урок из <b>10 этапов</b> по § 3.01–3.02. Приготовьте учебник (стр. 54–60) и тетрадь с конспектом."
+      };
+
+      // === НАЧАЛО НЕЗАВИСИМЫХ МОДУЛЕЙ ЭТАПОВ (ЗАМЕНЯЙТЕ ПО ОДНОМУ) ===
+const STAGE_01 = {
+        id: 1,
+        title: "Этап 1. Сенсоры, ключевые термины и роль датчиков",
+        shortName: "1. Ключевые понятия",
+        ref: "§ 3.01, стр. 54–55",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 ключевых терминов)
+          function () {
+            const pool = [
+              {
+                left: "Сенсор (датчик)",
+                right: "Устройство, получающее информацию из окружающей среды"
+              },
+              {
+                left: "Аналоговые данные",
+                right: "Непрерывный поток данных, представленных физически"
+              },
+              {
+                left: "Микропроцессор",
+                right: "Интегральная микросхема в системах мониторинга и управления"
+              },
+              {
+                left: "Привод (актуатор)",
+                right: "Тип двигателя, приводящий в движение механизм или систему"
+              },
+              {
+                left: "Устройство ввода",
+                right: "Устройство, позволяющее вводить данные в компьютер"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 55)",
+              prompt: "Словарь инженера: сопоставьте базовые термины главы с их точными определениями:",
+              hintRef: "§ 3.01, стр. 55: сверьтесь с рубрикой «Ключевые слова» в верхней части страницы.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (multi: 3 живых сценария)
+          function () {
+            const variants = [
+              {
+                prompt: "Экспедиция планирует замеры на атомной электростанции и внутри действующего вулкана. Отметьте ВСЕ верные причины, почему туда отправляют датчики вместо людей:",
+                hintRef: "§ 3.01, стр. 55: прочитайте врезку «Совет» рядом с основным текстом.",
+                options: [
+                  { label: "Датчики безопасно работают в опасных для человека условиях (радиация на АЭС, действующий вулкан)", correct: true },
+                  { label: "Прямая передача данных в компьютер без человека снижает фактор человеческой ошибки", correct: true },
+                  { label: "Исключение ручного ввода повышает точность получаемых данных", correct: true },
+                  { label: "Датчики не требуют подключения к компьютеру и сами пишут итоговые отчёты", correct: false },
+                  { label: "Датчики могут измерять только текстовые файлы, но не физическую среду", correct: false }
+                ]
+              },
+              {
+                prompt: "Разведка физических явлений: отметьте ВСЕ верные утверждения по рубрике «Ключевые слова»:",
+                hintRef: "§ 3.01, стр. 55: проверьте определения терминов «Инфракрасный», «Фоторезистор», «Пьезосопротивление», «Микроволна» и «Влажность».",
+                options: [
+                  { label: "Инфракрасная волна излучается объектом и обычно не видна человеческому глазу", correct: true },
+                  { label: "Фоторезистор — это резистор, который управляется светом", correct: true },
+                  { label: "Пьезосопротивление связывает уровень электрического заряда с уровнем сопротивления или давления", correct: true },
+                  { label: "Микроволна — это количество воды, содержащееся в атмосфере", correct: false },
+                  { label: "Влажность — это тип двигателя, запускающий механизм системы", correct: false }
+                ]
+              },
+              {
+                prompt: "Стажёр составил памятку о работе датчиков, но допустил ошибки. Отметьте ВСЕ верные пункты памятки:",
+                hintRef: "§ 3.01, стр. 55: проверьте определение датчика, блок «Ключевые слова» и врезку «Совет».",
+                options: [
+                  { label: "Датчик получает информацию из среды и передаёт её компьютеру для обработки", correct: true },
+                  { label: "После обработки данных компьютер может вывести результат в виде ответа", correct: true },
+                  { label: "Привод — это двигатель, приводящий в движение механизм или систему", correct: true },
+                  { label: "Чтобы повысить точность, человек обязан вручную переписывать все показания датчика", correct: false },
+                  { label: "Аналоговые данные передаются только короткими текстовыми командами, а не физическим потоком", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 55)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: сборка кода миссии по карточке)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Соберите 3-сегментный код допуска для полевого зонда «КРАТЕР»:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[ПАСПОРТ МИССИИ: ДЕЙСТВУЮЩИЙ ВУЛКАН]</b><br>' +
+                    '1) Условия для работы человека: <b class="text-sky-300">ОПАСНАЯ</b> или <b class="text-sky-300">БЕЗОПАСНАЯ</b> среда?<br>' +
+                    '2) Непрерывный физический поток с датчика — данные: <b class="text-sky-300">АНАЛОГОВЫЕ</b> или <b class="text-sky-300">ТЕКСТОВЫЕ</b>?<br>' +
+                    '3) Тип двигателя, открывающий защитную заслонку зонда: <b class="text-sky-300">ПРИВОД</b> или <b class="text-sky-300">ФОТОРЕЗИСТОР</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ОПАСНАЯ/БЕЗОПАСНАЯ]-[АНАЛОГОВЫЕ/ТЕКСТОВЫЕ]-[ПРИВОД/ФОТОРЕЗИСТОР]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ОПАСНАЯ-АНАЛОГОВЫЕ-ПРИВОД",
+                hintRef: "§ 3.01, стр. 55: проверьте врезку «Совет» (пример с вулканом) и «Ключевые слова» (аналоговые данные, привод)."
+              },
+              {
+                prompt:
+                  'Соберите 3-сегментный код допуска для поста радиационного контроля «АТОМ»:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[ПАСПОРТ МИССИИ: АТОМНАЯ ЭЛЕКТРОСТАНЦИЯ]</b><br>' +
+                    '1) Снижает ли прямая передача с датчика на компьютер человеческую ошибку: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?<br>' +
+                    '2) Интегральная микросхема для обработки данных в системе: <b class="text-sky-300">МИКРОПРОЦЕССОР</b> или <b class="text-sky-300">ПРИВОД</b>?<br>' +
+                    '3) Устройство, получающее информацию из окружающей среды: <b class="text-sky-300">СЕНСОР</b> или <b class="text-sky-300">ЭКРАН</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ДА/НЕТ]-[МИКРОПРОЦЕССОР/ПРИВОД]-[СЕНСОР/ЭКРАН]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ДА-МИКРОПРОЦЕССОР-СЕНСОР",
+                hintRef: "§ 3.01, стр. 55: проверьте врезку «Совет» (АЭС и человеческий фактор) и «Ключевые слова»."
+              },
+              {
+                prompt:
+                  'Соберите 3-сегментный код комплектации для метеоузла «СПЕКТР»:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[ПАСПОРТ МИССИИ: НОЧНАЯ МЕТЕОПЛОЩАДКА]</b><br>' +
+                    '1) Термин для количества воды в атмосфере: <b class="text-sky-300">ВЛАЖНОСТЬ</b> или <b class="text-sky-300">МИКРОВОЛНА</b>?<br>' +
+                    '2) Резистор, управляемый светом для контроля темноты: <b class="text-sky-300">ФОТОРЕЗИСТОР</b> или <b class="text-sky-300">ПРИВОД</b>?<br>' +
+                    '3) Исходные данные из природы (непрерывный физический поток): <b class="text-sky-300">АНАЛОГОВЫЕ</b> или <b class="text-sky-300">ЦИФРОВЫЕ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ВЛАЖНОСТЬ/МИКРОВОЛНА]-[ФОТОРЕЗИСТОР/ПРИВОД]-[АНАЛОГОВЫЕ/ЦИФРОВЫЕ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ВЛАЖНОСТЬ-ФОТОРЕЗИСТОР-АНАЛОГОВЫЕ",
+                hintRef: "§ 3.01, стр. 55: все три термина даны в рубрике «Ключевые слова»."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 55)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      const STAGE_02 = {
+        id: 2,
+        title: "Этап 2. Архитектура и алгоритм системы управления",
+        shortName: "2. Схема и АЦП",
+        ref: "§ 3.01, стр. 55",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 звеньев цепи)
+          function () {
+            const pool = [
+              {
+                left: "Датчик света",
+                right: "Постоянно контролирует уровень окружающего освещения"
+              },
+              {
+                left: "АЦП (аналого-цифровой преобразователь)",
+                right: "Преобразует аналоговый сигнал в цифровой для компьютера"
+              },
+              {
+                left: "Микропроцессор",
+                right: "Сравнивает цифровые значения с запрограммированным диапазоном"
+              },
+              {
+                left: "Актуатор",
+                right: "Получает команду и включает или выключает уличный фонарь"
+              },
+              {
+                left: "Линия возврата в блок-схеме",
+                right: "Замыкает цикл и снова запускает считывание с датчика света"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 55)",
+              prompt: "Цепочка автоматического фонаря: сопоставьте каждый узел системы с его ролью в алгоритме:",
+              hintRef: "§ 3.01, стр. 55: проследите алгоритм уличного фонаря и блок-схему в нижней части страницы.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (single: 3 кейса отладки блок-схемы)
+          function () {
+            const variants = [
+              {
+                prompt: "Авария на стенде: техник случайно отключил АЦП между датчиком света и микропроцессором. Почему автоматический фонарь перестал работать?",
+                hintRef: "§ 3.01, стр. 55: найдите роль аналого-цифрового преобразователя (АЦП) в принципах системы.",
+                options: [
+                  { label: "Датчик выдаёт аналоговый сигнал, а компьютерной системе нужен цифровой сигнал после АЦП", correct: true },
+                  { label: "Без АЦП актуатор перестаёт получать питание из электрической сети", correct: false },
+                  { label: "АЦП хранит карту улиц и без него фонарь не знает время заката", correct: false },
+                  { label: "Без АЦП датчик света не может фиксировать физическую освещённость", correct: false }
+                ]
+              },
+              {
+                prompt: "Разбор блок-схемы уличного фонаря (стр. 55): проверка в ромбе «Находятся ли значения в пределах запрограммированных?» пошла по ветке «Нет». Что система делает дальше?",
+                hintRef: "§ 3.01, стр. 55: проследите стрелку «Нет» от ромба проверки на блок-схеме.",
+                options: [
+                  { label: "Возвращается к блоку «Запускается датчик света», не отправляя команду актуатору", correct: true },
+                  { label: "Немедленно завершает работу программы и отключает микропроцессор", correct: false },
+                  { label: "Посылает сигнал актуатору на включение света и затем останавливает цикл", correct: false },
+                  { label: "Передаёт аналоговый сигнал обратно в окружающую среду для калибровки", correct: false }
+                ]
+              },
+              {
+                prompt: "Программист собрал умный фонарь, но забыл записать в память заданный диапазон значений освещённости. Какой шаг блок-схемы (стр. 55) окажется сорван?",
+                hintRef: "§ 3.01, стр. 55: посмотрите четвёртый и пятый блоки на схеме алгоритма уличного фонаря.",
+                options: [
+                  { label: "Сравнение полученных микропроцессором значений с запрограммированными", correct: true },
+                  { label: "Непрерывное измерение уровня света самим датчиком", correct: false },
+                  { label: "Преобразование аналоговой информации в цифровую внутри АЦП", correct: false },
+                  { label: "Отправка оцифрованных данных от АЦП к микропроцессору", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 55)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: диагностика телеметрии фонаря)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Проведите трассировку блок-схемы «Умный фонарь» и соберите 3-сегментный код отладки:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[ТЕЛЕМЕТРИЯ: СУМЕРКИ НА ПРОСПЕКТЕ]</b><br>' +
+                    'Запрограммированный диапазон срабатывания: <b class="text-amber-300">от 0 до 30 ед.</b><br>' +
+                    'Показание датчика света: <b class="text-amber-300">15 ед.</b><br>' +
+                    '1) Какой блок переводит сигнал датчика в цифровой вид: <b class="text-sky-300">АЦП</b> или <b class="text-sky-300">ПРИВОД</b>?<br>' +
+                    '2) Попадает ли значение 15 в диапазон 0–30 (ветка ромба): <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?<br>' +
+                    '3) Кому микропроцессор отправит команду переключения: <b class="text-sky-300">АКТУАТОРУ</b> или <b class="text-sky-300">ДАТЧИКУ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [АЦП/ПРИВОД]-[ДА/НЕТ]-[АКТУАТОРУ/ДАТЧИКУ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "АЦП-ДА-АКТУАТОРУ",
+                hintRef: "§ 3.01, стр. 55: сверьте каждый шаг с блок-схемой уличного фонаря (ветка «Да» ведёт к актуатору)."
+              },
+              {
+                prompt:
+                  'Проведите трассировку блок-схемы «Умный фонарь» и соберите 3-сегментный код отладки:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[ТЕЛЕМЕТРИЯ: ЯСНЫЙ ПОЛДЕНЬ]</b><br>' +
+                    'Запрограммированный диапазон срабатывания: <b class="text-amber-300">от 0 до 30 ед.</b><br>' +
+                    'Показание датчика света: <b class="text-amber-300">85 ед.</b><br>' +
+                    '1) Какой узел сравнивает 85 с диапазоном 0–30: <b class="text-sky-300">МИКРОПРОЦЕССОР</b> или <b class="text-sky-300">АЦП</b>?<br>' +
+                    '2) Находится ли 85 в пределах 0–30 (ветка ромба): <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?<br>' +
+                    '3) Как повторяется цикл работы датчика: <b class="text-sky-300">ПОСТОЯННО</b> или <b class="text-sky-300">ОДНОКРАТНО</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [МИКРОПРОЦЕССОР/АЦП]-[ДА/НЕТ]-[ПОСТОЯННО/ОДНОКРАТНО]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "МИКРОПРОЦЕССОР-НЕТ-ПОСТОЯННО",
+                hintRef: "§ 3.01, стр. 55: микропроцессор сравнивает значения, а стрелка «Нет» замыкает бесконечный цикл к датчику."
+              },
+              {
+                prompt:
+                  'В логе контроллера найден обрыв на линии передачи. Соберите 3-сегментный код ремонта:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-rose-400">[ЛОГ ОБРЫВА ЛИНИИ]</b><br>' +
+                    'Шаг 1: Датчик -> Шаг 2: [СБОЙ] -> Шаг 3: Микропроцессор -> Шаг 4: Актуатор<br>' +
+                    '1) Номер шага со сбоем (одна цифра): <b class="text-sky-300">1</b>, <b class="text-sky-300">2</b>, <b class="text-sky-300">3</b> или <b class="text-sky-300">4</b>?<br>' +
+                    '2) Аббревиатура неисправного узла (3 буквы): <b class="text-sky-300">АЦП</b> или <b class="text-sky-300">ПЗУ</b>?<br>' +
+                    '3) Тип сигнала, который должен поступить на Шаг 3: <b class="text-sky-300">ЦИФРОВОЙ</b> или <b class="text-sky-300">АНАЛОГОВЫЙ</b>?' +
+                  '</span>',
+                helperAlphabet: "ЦИФРА И РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [1/2/3/4]-[АЦП/ПЗУ]-[ЦИФРОВОЙ/АНАЛОГОВЫЙ]",
+                placeholder: "ЦИФРА-СЛОВО-СЛОВО",
+                expectedAnswer: "2-АЦП-ЦИФРОВОЙ",
+                hintRef: "§ 3.01, стр. 55: между датчиком и микропроцессором стоит АЦП, который выдаёт цифровой сигнал."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 55)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      const STAGE_03 = {
+        id: 3,
+        title: "Этап 3. Системы мониторинга и системы управления",
+        shortName: "3. Мониторинг vs управление",
+        ref: "§ 3.01, стр. 55–56; § 3.02, стр. 59–60",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (multi: 3 варианта разграничения систем)
+          function () {
+            const variants = [
+              {
+                prompt: "Инспектор проверяет описание системы МОНИТОРИНГА. Отметьте ВСЕ утверждения, которые относятся именно к мониторингу:",
+                hintRef: "§ 3.01, стр. 56 и § 3.02, стр. 60: проверьте, что именно делает система мониторинга с данными.",
+                options: [
+                  { label: "Определяет состояние среды и сравнивает его с предыдущим состоянием", correct: true },
+                  { label: "Отображает результаты в виде удобочитаемых диаграмм, чисел или печатает их на принтере", correct: true },
+                  { label: "Используется в научных экспериментах для непрерывного и точного наблюдения во времени", correct: true },
+                  { label: "Запускает актуатор, чтобы включить или выключить физический механизм", correct: false },
+                  { label: "Не использует датчики и опирается только на ручные заметки лаборанта", correct: false }
+                ]
+              },
+              {
+                prompt: "Команда настраивает систему УПРАВЛЕНИЯ. Отметьте ВСЕ признаки, которые отличают именно систему управления:",
+                hintRef: "§ 3.01, стр. 55–56 (врезка «Внимание!») и § 3.02, стр. 60.",
+                options: [
+                  { label: "Информация от датчиков служит основанием для запуска или остановки действия", correct: true },
+                  { label: "Контролирует отдельный элемент системы или всю систему с помощью датчиков", correct: true },
+                  { label: "Выполняет или прекращает действие в зависимости от попадания данных в заданный диапазон", correct: true },
+                  { label: "Ограничивается только выводом чисел и графиков, никогда не влияя на оборудование", correct: false },
+                  { label: "Всегда работает без микропроцессора и без предварительно заданных значений", correct: false }
+                ]
+              },
+              {
+                prompt: "Сравниваем технологии мониторинга и управления. Отметьте ВСЕ верные утверждения по тексту главы:",
+                hintRef: "§ 3.01, стр. 55–56 и § 3.02, стр. 59–60: сравните общие черты и различия двух технологий.",
+                options: [
+                  { label: "Обе технологии используют датчики для сбора информации об окружающей среде", correct: true },
+                  { label: "Система слежения может применяться только для мониторинга, без контроля", correct: true },
+                  { label: "Автоматизированный уличный фонарь — пример системы управления в действии", correct: true },
+                  { label: "В научных экспериментах системы мониторинга не годятся для длительного времени", correct: false },
+                  { label: "Система мониторинга обязана сама включать и выключать приборы при каждом замере", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 1 • Знание (§ 3.01–3.02, стр. 55–56, 60)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 2 • Понимание (matching: 4 из 5 практических примеров)
+          function () {
+            const pool = [
+              {
+                left: "Автоматический уличный фонарь, включающийся с наступлением темноты",
+                right: "Система управления: состояние среды запускает действие актуатора"
+              },
+              {
+                left: "Длительный научный опыт с записью параметров для последующего анализа",
+                right: "Система мониторинга: непрерывное наблюдение и высокая точность"
+              },
+              {
+                left: "Станция, строящая наглядные графики и распечатывающая сводку на принтере",
+                right: "Система мониторинга: визуализация данных в числах и диаграммах"
+              },
+              {
+                left: "Сравнение текущего состояния среды с предыдущим без запуска приводов",
+                right: "Только мониторинг: фиксация динамики среды без осуществления контроля"
+              },
+              {
+                left: "Остановка процесса при выходе показаний за запрограммированные пределы",
+                right: "Система управления: прекращение действия по заданному диапазону"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (§ 3.01–3.02, стр. 55–56, 60)",
+              prompt: "Экспертиза проектов: определите тип и принцип работы для каждой из представленных систем:",
+              hintRef: "§ 3.01, стр. 56 и § 3.02, стр. 60: отделите сбор/визуализацию (мониторинг) от запуска/остановки действий (управление).",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (input: аудит лабораторного стенда)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Проведите аудит лабораторного стенда и соберите 3-сегментный код заключения:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-indigo-400">[СТЕНД «ХИМ-ОПЫТ-72»]</b><br>' +
+                    'Стенд 72 часа подряд следит за экспериментом, сравнивает замеры с прошлым часом и строит графики на экране. Исполнительных двигателей нет.<br>' +
+                    '1) Класс системы: <b class="text-sky-300">МОНИТОРИНГ</b> или <b class="text-sky-300">УПРАВЛЕНИЕ</b>?<br>' +
+                    '2) Что система отображает на экране: <b class="text-sky-300">ДИАГРАММЫ</b> или <b class="text-sky-300">КОМАНДЫ</b>?<br>' +
+                    '3) Требуется ли актуатор в данном стенде: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [МОНИТОРИНГ/УПРАВЛЕНИЕ]-[ДИАГРАММЫ/КОМАНДЫ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "МОНИТОРИНГ-ДИАГРАММЫ-НЕТ",
+                hintRef: "§ 3.01, стр. 56: системы мониторинга в научных экспериментах строят числа/диаграммы и не управляют актуаторами."
+              },
+              {
+                prompt:
+                  'Проведите аудит городского комплекса и соберите 3-сегментный код заключения:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-indigo-400">[СТЕНД «АВТО-ФОНАРЬ-М»]</b><br>' +
+                    'Комплекс считывает освещённость датчиком, сравнивает её с заданным порогом и подаёт сигнал приводу на включение ламп.<br>' +
+                    '1) Класс системы: <b class="text-sky-300">МОНИТОРИНГ</b> или <b class="text-sky-300">УПРАВЛЕНИЕ</b>?<br>' +
+                    '2) Узел, выполняющий включение ламп: <b class="text-sky-300">АКТУАТОР</b> или <b class="text-sky-300">ПРИНТЕР</b>?<br>' +
+                    '3) Является ли сигнал датчика основанием для запуска действия: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [МОНИТОРИНГ/УПРАВЛЕНИЕ]-[АКТУАТОР/ПРИНТЕР]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "УПРАВЛЕНИЕ-АКТУАТОР-ДА",
+                hintRef: "§ 3.01, стр. 55–56: в системе управления данные датчика служат основанием для сигнала актуатору."
+              },
+              {
+                prompt:
+                  'Проведите аудит метеопоста и соберите 3-сегментный код заключения:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-indigo-400">[СТЕНД «ЭКО-АРХИВ»]</b><br>' +
+                    'Станция слежения сутки за сутками фиксирует состояние воздуха, сравнивает с прошлыми замерами и выводит бумажную сводку, не включая вентиляцию.<br>' +
+                    '1) Класс системы: <b class="text-sky-300">МОНИТОРИНГ</b> или <b class="text-sky-300">УПРАВЛЕНИЕ</b>?<br>' +
+                    '2) Устройство вывода бумажной сводки (§ 3.02): <b class="text-sky-300">ПРИНТЕР</b> или <b class="text-sky-300">ПРИВОД</b>?<br>' +
+                    '3) Осуществляет ли станция контроль вентиляции: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [МОНИТОРИНГ/УПРАВЛЕНИЕ]-[ПРИНТЕР/ПРИВОД]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "МОНИТОРИНГ-ПРИНТЕР-НЕТ",
+                hintRef: "§ 3.02, стр. 60: система мониторинга отображает данные в виде чисел и диаграмм или распечатывает их на принтере."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01–3.02, стр. 56, 60)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+const STAGE_04 = {
+        id: 4,
+        title: "Этап 4. Датчики движения: пассивные и активные",
+        shortName: "4. Датчики движения",
+        ref: "§ 3.01, стр. 56–57",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 базовых понятий)
+          function () {
+            const pool = [
+              {
+                left: "Пассивный датчик движения",
+                right: "Улавливает излучение объектов, но сам ничего не излучает"
+              },
+              {
+                left: "Активный датчик движения",
+                right: "Сам излучает волны и анализирует отражённый сигнал"
+              },
+              {
+                left: "Пассивный ИК-датчик (рис. 3.01)",
+                right: "Обнаруживает инфракрасную энергию нарушителя"
+              },
+              {
+                left: "Микроволновый датчик",
+                right: "Фиксирует более быстрое отражение микроволн от объекта"
+              },
+              {
+                left: "Ложное срабатывание",
+                right: "Ошибка датчика движения, от которой он не застрахован"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 56)",
+              prompt: "Досье охранных систем: сопоставьте термины с их точными характеристиками:",
+              hintRef: "§ 3.01, стр. 56: раздел «Датчики движения» (пассивные, активные и их ошибки).",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (multi: 3 компактных кейса)
+          function () {
+            const variants = [
+              {
+                prompt: "Где ещё, кроме сигнализации, применяют датчики движения? Отметьте ВСЕ примеры из учебника:",
+                hintRef: "§ 3.01, стр. 56–57: маркированный список применений и рис. 3.02–3.03.",
+                options: [
+                  { label: "Поворот камер видеонаблюдения в сторону обнаруженного движения", correct: true },
+                  { label: "Автоматическое открытие дверей и шлагбаумов на парковке", correct: true },
+                  { label: "Автовключение и выключение света и водопроводных труб", correct: true },
+                  { label: "Контроль уровня масла и охлаждающей жидкости в автомобиле", correct: false },
+                  { label: "Измерение влажности почвы в теплицах для прогноза урожая", correct: false }
+                ]
+              },
+              {
+                prompt: "Инженер проверяет сигнализацию в офисе. Отметьте ВСЕ верные факты о пассивных ИК- и микроволновых датчиках:",
+                hintRef: "§ 3.01, стр. 56: сравните работу пассивного ИК-датчика и микроволнового датчика.",
+                options: [
+                  { label: "Пассивный ИК-датчик обычно крепят на стене в углу помещения", correct: true },
+                  { label: "Микроволновый датчик непрерывно излучает микроволны в комнату", correct: true },
+                  { label: "Если объект пересекает путь микроволн, они отражаются быстрее обычного", correct: true },
+                  { label: "Пассивный ИК-датчик сам посылает лучи и ждёт их отражения от стен", correct: false },
+                  { label: "Оба типа датчиков полностью защищены от ложных срабатываний", correct: false }
+                ]
+              },
+              {
+                prompt: "Владелец кафе хочет сделать бизнес экологичнее с помощью датчиков движения. Отметьте ВСЕ верные выводы:",
+                hintRef: "§ 3.01, стр. 56–57: список применений и врезка «Тема для обсуждения» на стр. 57.",
+                options: [
+                  { label: "Свет в помещении включается при входе и выключается при выходе человека", correct: true },
+                  { label: "Вода в трубах не расходуется впустую благодаря автоматическому отключению", correct: true },
+                  { label: "Датчики движения помогают предпринимателю экономить свет и воду", correct: true },
+                  { label: "Датчики движения очищают воздух от бактерий и грибков", correct: false },
+                  { label: "Датчики движения работают только при подключении к подушке безопасности", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 56–57)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 короткие карточки-кейсы)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Настройте охранный датчик для офиса и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[КЕЙС: ОХРАНА КОМНАТЫ • ИК-ДАТЧИК]</b><br>' +
+                    'Датчик ждёт инфракрасную энергию нарушителя, ничего не излучая.<br>' +
+                    '1) Тип датчика: <b class="text-sky-300">ПАССИВНЫЙ</b> или <b class="text-sky-300">АКТИВНЫЙ</b>?<br>' +
+                    '2) Где на стене его обычно ставят (стр. 56): <b class="text-sky-300">УГОЛ</b> или <b class="text-sky-300">ПОЛ</b>?<br>' +
+                    '3) Возможны ли ложные срабатывания: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ПАССИВНЫЙ/АКТИВНЫЙ]-[УГОЛ/ПОЛ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ПАССИВНЫЙ-УГОЛ-ДА",
+                hintRef: "§ 3.01, стр. 56: пассивный ИК-датчик ставят на стене в углу; датчики движения допускают ложные срабатывания."
+              },
+              {
+                prompt:
+                  'Проверьте срабатывание микроволнового датчика на складе и введите код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[КЕЙС: СКЛАД • МИКРОВОЛНОВЫЙ ДАТЧИК]</b><br>' +
+                    'Датчик непрерывно излучает микроволны; в зал зашёл нарушитель.<br>' +
+                    '1) Тип датчика: <b class="text-sky-300">АКТИВНЫЙ</b> или <b class="text-sky-300">ПАССИВНЫЙ</b>?<br>' +
+                    '2) Как отразятся волны от нарушителя: <b class="text-sky-300">БЫСТРЕЕ</b> или <b class="text-sky-300">МЕДЛЕННЕЕ</b>?<br>' +
+                    '3) Какой сигнал включится при изменении отражения: <b class="text-sky-300">ТРЕВОГА</b> или <b class="text-sky-300">СВЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [АКТИВНЫЙ/ПАССИВНЫЙ]-[БЫСТРЕЕ/МЕДЛЕННЕЕ]-[ТРЕВОГА/СВЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "АКТИВНЫЙ-БЫСТРЕЕ-ТРЕВОГА",
+                hintRef: "§ 3.01, стр. 56: микроволновый — активный датчик; при преграде волны отражаются быстрее и включают сигнал тревоги."
+              },
+              {
+                prompt:
+                  'Соберите код настройки для эко-офиса и умной парковки:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[КЕЙС: ЭКО-ОФИС И ВЪЕЗД]</b><br>' +
+                    '1) Что открывает датчик на въезде парковки (рис. 3.03): <b class="text-sky-300">ШЛАГБАУМ</b> или <b class="text-sky-300">ЭКРАН</b>?<br>' +
+                    '2) Какой ресурс бизнес экономит вместе со светом (стр. 57): <b class="text-sky-300">ВОДУ</b> или <b class="text-sky-300">МАСЛО</b>?<br>' +
+                    '3) Поворачивается ли уличная камера к движению (стр. 56): <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ШЛАГБАУМ/ЭКРАН]-[ВОДУ/МАСЛО]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ШЛАГБАУМ-ВОДУ-ДА",
+                hintRef: "§ 3.01, стр. 56–57: проверьте список применений датчиков движения, рис. 3.03 и врезку про экологичный бизнес."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 56–57)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      const STAGE_05 = {
+        id: 5,
+        title: "Этап 5. Датчики давления и пьезосопротивление",
+        shortName: "5. Датчики давления",
+        ref: "§ 3.01, стр. 57–58",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 сфер и принципов)
+          function () {
+            const pool = [
+              {
+                left: "Пьезосопротивление",
+                right: "Изменение уровня заряда вещества означает изменение давления"
+              },
+              {
+                left: "Трубопроводы",
+                right: "Определяют, слишком быстрый или медленный поток жидкости или газа"
+              },
+              {
+                left: "Автомобильная промышленность",
+                right: "Контроль масла, педалей газа/тормоза и подушек безопасности"
+              },
+              {
+                left: "Авиация и подводные лодки",
+                right: "Контроль атмосферы в кабине для безопасного дыхания"
+              },
+              {
+                left: "Сенсорные экраны",
+                right: "Верхний слой касается нижнего и создаёт электрический сигнал"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 57–58)",
+              prompt: "Карта применения давления: сопоставьте принцип или отрасль с задачей датчика:",
+              hintRef: "§ 3.01, стр. 57: раздел «Датчики давления» и список отраслей применения.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (single: 3 лаконичных кейса)
+          function () {
+            const variants = [
+              {
+                prompt: "Как сенсорный экран на основе датчиков давления определяет, в какую именно точку нажал пользователь?",
+                hintRef: "§ 3.01, стр. 57: пункт «Сенсорные экраны» в конце раздела о датчиках давления.",
+                options: [
+                  { label: "Верхний слой при нажатии касается нижнего, и сигнал указывает место давления", correct: true },
+                  { label: "Встроенный ИК-датчик считывает тепло, излучаемое пальцем человека", correct: false },
+                  { label: "Микроволны отражаются от ладони быстрее, чем от пустого экрана", correct: false },
+                  { label: "Фоторезистор фиксирует тень от пальца и меняет сопротивление", correct: false }
+                ]
+              },
+              {
+                prompt: "Зачем датчики давления устанавливают на химических заводах и атомных электростанциях (рис. 3.04)?",
+                hintRef: "§ 3.01, стр. 57: найдите абзац о химических и атомных электростанциях.",
+                options: [
+                  { label: "Для контроля потоков газов и жидкостей ради безопасности веществ и химреакций", correct: true },
+                  { label: "Чтобы автоматически включать освещение цехов с наступлением темноты", correct: false },
+                  { label: "Чтобы поддерживать влажность воздуха и защищать работников от аллергии", correct: false },
+                  { label: "Для автоматического открывания дверей и шлагбаумов при подъезде машин", correct: false }
+                ]
+              },
+              {
+                prompt: "Как современный пьезорезистивный датчик «понимает», что давление жидкости в трубе изменилось?",
+                hintRef: "§ 3.01, стр. 57: прочитайте первые предложения раздела «Датчики давления».",
+                options: [
+                  { label: "Меняется уровень электрического заряда вещества, связанный с давлением", correct: true },
+                  { label: "Плёнка между двумя проводниками вбирает больше влаги из воздуха", correct: false },
+                  { label: "Фоторезистор меняет сопротивление в зависимости от прозрачности жидкости", correct: false },
+                  { label: "Датчик посылает микроволны и замеряет время их возврата от стенок трубы", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 57)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 чётких техпаспорта)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Проверьте систему безопасности автомобиля и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[КЕЙС: АВТОМОБИЛЬНАЯ СИСТЕМА]</b><br>' +
+                    '1) Что меняется в датчике при смене давления (пьезосопротивление): <b class="text-sky-300">ЗАРЯД</b> или <b class="text-sky-300">СВЕТ</b>?<br>' +
+                    '2) Уровень чего датчик проверяет вместе с охлаждающей жидкостью: <b class="text-sky-300">МАСЛА</b> или <b class="text-sky-300">ПЫЛИ</b>?<br>' +
+                    '3) Сработают ли подушки безопасности при ударе в кузов: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ЗАРЯД/СВЕТ]-[МАСЛА/ПЫЛИ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ЗАРЯД-МАСЛА-ДА",
+                hintRef: "§ 3.01, стр. 57: проверьте принцип пьезосопротивления и абзац «Автомобильная промышленность»."
+              },
+              {
+                prompt:
+                  'Проверьте бортовой контур подводной лодки (рис. 3.05) и введите код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-indigo-400">[КЕЙС: КОКПИТ ПОДВОДНОЙ ЛОДКИ]</b><br>' +
+                    '1) За чем следит датчик давления внутри лодки и самолёта: <b class="text-sky-300">АТМОСФЕРА</b> или <b class="text-sky-300">ПОЧВА</b>?<br>' +
+                    '2) Надлежащие условия чего он обеспечивает экипажу: <b class="text-sky-300">ДЫХАНИЯ</b> или <b class="text-sky-300">СТИРКИ</b>?<br>' +
+                    '3) Давление каких сред (кроме жидкостей) измеряют эти датчики: <b class="text-sky-300">ГАЗОВ</b> или <b class="text-sky-300">ВОЛН</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [АТМОСФЕРА/ПОЧВА]-[ДЫХАНИЯ/СТИРКИ]-[ГАЗОВ/ВОЛН]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "АТМОСФЕРА-ДЫХАНИЯ-ГАЗОВ",
+                hintRef: "§ 3.01, стр. 57–58: датчики измеряют давление жидкости или газа; в подлодках контролируют атмосферу для дыхания."
+              },
+              {
+                prompt:
+                  'Проверьте пульт и трубы химического предприятия и введите код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-rose-400">[КЕЙС: ПУЛЬТ И ТРУБЫ ХИМЗАВОДА]</b><br>' +
+                    '1) К какому слою смещается верхний слой сенсорного экрана при нажатии: <b class="text-sky-300">НИЖНЕМУ</b> или <b class="text-sky-300">БОКОВОМУ</b>?<br>' +
+                    '2) Скорость чего в трубах проверяет датчик давления: <b class="text-sky-300">ПОТОКА</b> или <b class="text-sky-300">ВЕТРА</b>?<br>' +
+                    '3) Пострадает ли безопасность завода при отказе датчиков: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [НИЖНЕМУ/БОКОВОМУ]-[ПОТОКА/ВЕТРА]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "НИЖНЕМУ-ПОТОКА-ДА",
+                hintRef: "§ 3.01, стр. 57: проверьте абзацы про трубы, сенсорные экраны и «Тему для обсуждения» о безопасности."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 57–58)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      const STAGE_06 = {
+        id: 6,
+        title: "Этап 6. Датчики влажности и ёмкостный метод",
+        shortName: "6. Датчики влажности",
+        ref: "§ 3.01, стр. 58",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (multi: 3 компактных варианта)
+          function () {
+            const variants = [
+              {
+                prompt: "Как устроен датчик влажности? Отметьте ВСЕ верные утверждения из учебника:",
+                hintRef: "§ 3.01, стр. 58: прочитайте первый абзац раздела «Датчики влажности».",
+                options: [
+                  { label: "Измеряет количество влаги в воздухе", correct: true },
+                  { label: "Мера влажности учитывает сочетание влажности и температуры воздуха", correct: true },
+                  { label: "Обычно использует ёмкостный метод с двумя проводниками и плёнкой", correct: true },
+                  { label: "Работает за счёт непрерывного излучения микроволн в комнату", correct: false },
+                  { label: "Определяет только давление газов и жидкостей в трубах", correct: false }
+                ]
+              },
+              {
+                prompt: "Проследите принцип ёмкостного измерения влажности. Отметьте ВСЕ верные шаги:",
+                hintRef: "§ 3.01, стр. 58: описание ёмкостного метода в разделе «Датчики влажности».",
+                options: [
+                  { label: "Два электрических проводника разделены специальной плёнкой", correct: true },
+                  { label: "Собранная в плёнке влага меняет уровень заряда между проводниками", correct: true },
+                  { label: "Изменение напряжения преобразуется в показатель влажности", correct: true },
+                  { label: "Свет падает на фоторезистор и уменьшает его сопротивление", correct: false },
+                  { label: "Верхний слой экрана прижимается к нижнему слою под весом воды", correct: false }
+                ]
+              },
+              {
+                prompt: "Где применяют датчики влажности? Отметьте ВСЕ области, названные в учебнике:",
+                hintRef: "§ 3.01, стр. 58: проверьте маркированный список под разделом «Датчики влажности».",
+                options: [
+                  { label: "На метеостанциях для прогнозирования погодных условий", correct: true },
+                  { label: "В жилых помещениях для профилактики аллергии", correct: true },
+                  { label: "На производстве и в сельском хозяйстве (фермерстве)", correct: true },
+                  { label: "В подушках безопасности автомобиля при столкновении", correct: false },
+                  { label: "В шлагбаумах на парковке для распознавания машин", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 58)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 2 • Понимание (matching: 4 из 5 жизненных ситуаций)
+          function () {
+            const pool = [
+              {
+                left: "В сырой квартире у жильца усилилась аллергия",
+                right: "Высокая влажность создаёт среду для бактерий и грибков"
+              },
+              {
+                left: "На фабрике ухудшилось качество выпускаемых товаров",
+                right: "Слишком высокая или низкая влажность вредит производству"
+              },
+              {
+                left: "Фермер добивается богатого урожая в теплице",
+                right: "Нужен контроль влаги одновременно в почве и в воздухе"
+              },
+              {
+                left: "Синоптики составляют прогноз погоды на неделю",
+                right: "Метеостанции оценивают погодные условия по влажности"
+              },
+              {
+                left: "Прибор выводит «уровень влажности» в процентах",
+                right: "Учитывается процент влаги при определённой температуре"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 58)",
+              prompt: "Ситуации из жизни: объясните каждую проблему с опорой на свойства влажности:",
+              hintRef: "§ 3.01, стр. 58: сопоставьте кейсы со списком применений датчиков влажности.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 лаконичных кейса)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Соберите 3-сегментный код настройки климат-датчика для квартиры аллергика:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[КЕЙС: ПРОФИЛАКТИКА АЛЛЕРГИИ]</b><br>' +
+                    '1) Сколько проводников разделяет плёнка (ёмкостный метод): <b class="text-sky-300">2</b> или <b class="text-sky-300">4</b>?<br>' +
+                    '2) Изменение чего преобразуют в показатель влажности: <b class="text-sky-300">НАПРЯЖЕНИЯ</b> или <b class="text-sky-300">ДАВЛЕНИЯ</b>?<br>' +
+                    '3) Что растёт в сыром воздухе вместе с бактериями: <b class="text-sky-300">ГРИБКИ</b> или <b class="text-sky-300">ВОЛНЫ</b>?' +
+                  '</span>',
+                helperAlphabet: "ЦИФРА И РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [2/4]-[НАПРЯЖЕНИЯ/ДАВЛЕНИЯ]-[ГРИБКИ/ВОЛНЫ]",
+                placeholder: "ЦИФРА-СЛОВО-СЛОВО",
+                expectedAnswer: "2-НАПРЯЖЕНИЯ-ГРИБКИ",
+                hintRef: "§ 3.01, стр. 58: ёмкостный метод (2 проводника, напряжение) и пункт «Профилактика аллергии»."
+              },
+              {
+                prompt:
+                  'Соберите 3-сегментный код контроля для умной теплицы:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[КЕЙС: СЕЛЬСКОЕ ХОЗЯЙСТВО]</b><br>' +
+                    '1) Кроме воздуха, влажность чего контролируют ради урожая: <b class="text-sky-300">ПОЧВЫ</b> или <b class="text-sky-300">МАСЛА</b>?<br>' +
+                    '2) В чём выражается «уровень влажности» в воздухе: <b class="text-sky-300">ПРОЦЕНТ</b> или <b class="text-sky-300">МЕТР</b>?<br>' +
+                    '3) Влияет ли температура воздуха на меру влажности: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ПОЧВЫ/МАСЛА]-[ПРОЦЕНТ/МЕТР]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ПОЧВЫ-ПРОЦЕНТ-ДА",
+                hintRef: "§ 3.01, стр. 58: проверьте определение «уровня влажности» и пункт «Сельское хозяйство и фермерство»."
+              },
+              {
+                prompt:
+                  'Соберите 3-сегментный код для метеопоста и производственного цеха:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-sky-400">[КЕЙС: ПОГОДА И ПРОИЗВОДСТВО]</b><br>' +
+                    '1) Где по влажности прогнозируют погоду: <b class="text-sky-300">МЕТЕОСТАНЦИЯ</b> или <b class="text-sky-300">ШЛАГБАУМ</b>?<br>' +
+                    '2) Что накапливается в плёнке между проводниками: <b class="text-sky-300">ВЛАГА</b> или <b class="text-sky-300">СВЕТ</b>?<br>' +
+                    '3) Вредит ли слишком низкая влажность производству товаров: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [МЕТЕОСТАНЦИЯ/ШЛАГБАУМ]-[ВЛАГА/СВЕТ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "МЕТЕОСТАНЦИЯ-ВЛАГА-ДА",
+                hintRef: "§ 3.01, стр. 58: проверьте ёмкостный метод, пункты «Метеостанции» и «Производство»."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 58)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+const STAGE_07 = {
+        id: 7,
+        title: "Этап 7. Датчики температуры в бытовой технике",
+        shortName: "7. Датчики температуры",
+        ref: "§ 3.01, стр. 58",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 узлов и приборов)
+          function () {
+            const pool = [
+              {
+                left: "Стиральная и посудомоечная машины",
+                right: "Датчик проверяет температуру воды для её нагрева или охлаждения"
+              },
+              {
+                left: "Сушильная машина",
+                right: "Датчик измеряет температуру поступающего горячего воздуха"
+              },
+              {
+                left: "Холодильник",
+                right: "Датчик следит за внутренней температурой, а система снижает её"
+              },
+              {
+                left: "Микропроцессор бытового прибора",
+                right: "На основе данных датчика даёт команду нагреть или охладить среду"
+              },
+              {
+                left: "Датчик температуры (общее назначение)",
+                right: "Измеряет температуру окружающей среды"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 58)",
+              prompt: "Умная кухня и прачечная: сопоставьте прибор или узел с его работой:",
+              hintRef: "§ 3.01, стр. 58: раздел «Датчики температуры» и список бытовой техники.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (single: 3 живых бытовых кейса)
+          function () {
+            const variants = [
+              {
+                prompt: "Вода в посудомоечной машине оказалась холоднее нормы. Что произойдёт дальше в системе управления?",
+                hintRef: "§ 3.01, стр. 58: пункт «стиральные и посудомоечные машины».",
+                options: [
+                  { label: "Микропроцессор по данным датчика температуры даст команду нагреть воду", correct: true },
+                  { label: "Система только выведет график температуры и не изменит нагрев", correct: false },
+                  { label: "Датчик влажности перекроет подачу воды в машину", correct: false },
+                  { label: "Микропроцессор автоматически снизит температуру в холодильнике", correct: false }
+                ]
+              },
+              {
+                prompt: "Дверцу холодильника долго держали открытой, и внутри стало теплее. Как сработает система?",
+                hintRef: "§ 3.01, стр. 58: пункт «холодильник» в разделе «Датчики температуры».",
+                options: [
+                  { label: "Датчик измерит внутреннюю температуру, и микропроцессор даст команду снизить её", correct: true },
+                  { label: "Микропроцессор подаст горячий воздух, как в сушильной машине", correct: false },
+                  { label: "Датчик температуры сам охладит продукты без участия микропроцессора", correct: false },
+                  { label: "Система включит звуковую сигнализацию на основе микроволн", correct: false }
+                ]
+              },
+              {
+                prompt: "В сушильную машину поступает слишком горячий воздух. Является ли датчик температуры частью системы управления?",
+                hintRef: "§ 3.01, стр. 58: пункт «сушильная машина» и рубрика «Задание» ниже.",
+                options: [
+                  { label: "Да: микропроцессор по сигналу датчика даёт команду охладить воздух", correct: true },
+                  { label: "Нет: датчик в сушилке работает только для печати отчётов", correct: false },
+                  { label: "Да: датчик измеряет температуру воды и включает слив", correct: false },
+                  { label: "Нет: сушильная машина управляется только датчиком освещённости", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 58)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 сервисных кейса)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Проверьте сервис-карту стиральной машины и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-sky-400">[СЕРВИС-КАРТА: СТИРАЛЬНАЯ МАШИНА]</b><br>' +
+                    '1) Температуру какой среды измеряет датчик: <b class="text-sky-300">ВОДЫ</b> или <b class="text-sky-300">ВОЗДУХА</b>?<br>' +
+                    '2) Кто отдаёт команду нагреть или охладить среду: <b class="text-sky-300">МИКРОПРОЦЕССОР</b> или <b class="text-sky-300">ФОТОРЕЗИСТОР</b>?<br>' +
+                    '3) Является ли это системой управления: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ВОДЫ/ВОЗДУХА]-[МИКРОПРОЦЕССОР/ФОТОРЕЗИСТОР]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ВОДЫ-МИКРОПРОЦЕССОР-ДА",
+                hintRef: "§ 3.01, стр. 58: в стиральной машине датчик измеряет температуру воды, а команду даёт микропроцессор."
+              },
+              {
+                prompt:
+                  'Проверьте сервис-карту сушильной машины и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[СЕРВИС-КАРТА: СУШИЛЬНАЯ МАШИНА]</b><br>' +
+                    '1) Температуру чего измеряет датчик на входе: <b class="text-sky-300">ВОЗДУХА</b> или <b class="text-sky-300">ВОДЫ</b>?<br>' +
+                    '2) Воздух перегрелся — какую команду даст микропроцессор: <b class="text-sky-300">ОХЛАДИТЬ</b> или <b class="text-sky-300">НАГРЕТЬ</b>?<br>' +
+                    '3) Датчик входит в систему контроля и управления: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ВОЗДУХА/ВОДЫ]-[ОХЛАДИТЬ/НАГРЕТЬ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ВОЗДУХА-ОХЛАДИТЬ-ДА",
+                hintRef: "§ 3.01, стр. 58: в сушилке датчик измеряет температуру горячего воздуха; микропроцессор нагревает или охлаждает его."
+              },
+              {
+                prompt:
+                  'Проверьте сервис-карту холодильника и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[СЕРВИС-КАРТА: ХОЛОДИЛЬНИК]</b><br>' +
+                    '1) Где датчик измеряет температуру в холодильнике: <b class="text-sky-300">ВНУТРИ</b> или <b class="text-sky-300">СНАРУЖИ</b>?<br>' +
+                    '2) Что микропроцессор приказывает сделать с температурой: <b class="text-sky-300">СНИЗИТЬ</b> или <b class="text-sky-300">ПОВЫСИТЬ</b>?<br>' +
+                    '3) Используется ли микропроцессор для этой команды: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ВНУТРИ/СНАРУЖИ]-[СНИЗИТЬ/ПОВЫСИТЬ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ВНУТРИ-СНИЗИТЬ-ДА",
+                hintRef: "§ 3.01, стр. 58: датчик измеряет внутреннюю температуру холодильника, а микропроцессор даёт команду снизить её."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 58)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      const STAGE_08 = {
+        id: 8,
+        title: "Этап 8. Датчики света и фоторезисторы",
+        shortName: "8. Датчики света",
+        ref: "§ 3.01, стр. 58–59",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (multi: 3 компактных варианта)
+          function () {
+            const variants = [
+              {
+                prompt: "Как работает датчик света? Отметьте ВСЕ верные утверждения из учебника:",
+                hintRef: "§ 3.01, стр. 55 («Ключевые слова») и стр. 58 («Датчики света»).",
+                options: [
+                  { label: "Измеряет уровень освещённости с помощью фоторезистора", correct: true },
+                  { label: "Меняет своё сопротивление, когда на него падает свет", correct: true },
+                  { label: "Определяет интенсивность падающего света", correct: true },
+                  { label: "Использует два проводника с плёнкой для сбора влаги", correct: false },
+                  { label: "Излучает микроволны и замеряет скорость их отражения", correct: false }
+                ]
+              },
+              {
+                prompt: "В каких устройствах применяются датчики света? Отметьте ВСЕ примеры из учебника:",
+                hintRef: "§ 3.01, стр. 58–59: раздел «Датчики света» и текст под рис. 3.06.",
+                options: [
+                  { label: "Цифровые камеры и уличные фонари", correct: true },
+                  { label: "Сканеры штрих-кодов и экраны дисплеев", correct: true },
+                  { label: "Смартфоны и автоматизированные системы освещения", correct: true },
+                  { label: "Подушки безопасности автомобиля и трубопроводы АЭС", correct: false },
+                  { label: "Системы контроля температуры воды в стиральной машине", correct: false }
+                ]
+              },
+              {
+                prompt: "Проверьте факты о фоторезисторных датчиках. Отметьте ВСЕ верные утверждения:",
+                hintRef: "§ 3.01, стр. 58–59: примеры с фотокамерой, уличными фонарями и гаджетами.",
+                options: [
+                  { label: "Фотокамера решает, нужна ли вспышка, по данным датчика света", correct: true },
+                  { label: "Уличные фонари включают свет, когда на улице темнеет", correct: true },
+                  { label: "Фоторезистор — это резистор, управляемый светом", correct: true },
+                  { label: "Датчик света в камере измеряет давление газа в объективе", correct: false },
+                  { label: "Фоторезистор не реагирует на изменение интенсивности света", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 58–59)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 2 • Понимание (matching: 4 из 5 связей)
+          function () {
+            const pool = [
+              {
+                left: "Фоторезистор (стр. 55)",
+                right: "Резистор, управляемый светом"
+              },
+              {
+                left: "Принцип работы датчика света",
+                right: "Меняет сопротивление на свету и определяет его интенсивность"
+              },
+              {
+                left: "Цифровая камера (рис. 3.06)",
+                right: "Решает, следует ли использовать вспышку при съёмке"
+              },
+              {
+                left: "Уличный фонарь",
+                right: "Автоматически включает свет, когда темнеет"
+              },
+              {
+                left: "Сканеры штрих-кодов, дисплеи и смартфоны",
+                right: "Повседневные устройства, в которых встроен датчик света"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 58–59)",
+              prompt: "Оптическая лаборатория: сопоставьте элемент или устройство с его описанием:",
+              hintRef: "§ 3.01, стр. 58–59: сверьтесь с разделом «Датчики света» и подписью к рис. 3.06.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 оптических техпаспорта)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Настройте цифровую камеру (рис. 3.06) и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-indigo-400">[ТЕХПАСПОРТ: ЦИФРОВАЯ КАМЕРА]</b><br>' +
+                    '1) Главный элемент датчика света: <b class="text-sky-300">ФОТОРЕЗИСТОР</b> или <b class="text-sky-300">ПРИВОД</b>?<br>' +
+                    '2) Что он меняет при попадании света: <b class="text-sky-300">СОПРОТИВЛЕНИЕ</b> или <b class="text-sky-300">ДАВЛЕНИЕ</b>?<br>' +
+                    '3) Что камера включает в темноте по данным датчика: <b class="text-sky-300">ВСПЫШКУ</b> или <b class="text-sky-300">ТРЕВОГУ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ФОТОРЕЗИСТОР/ПРИВОД]-[СОПРОТИВЛЕНИЕ/ДАВЛЕНИЕ]-[ВСПЫШКУ/ТРЕВОГУ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ФОТОРЕЗИСТОР-СОПРОТИВЛЕНИЕ-ВСПЫШКУ",
+                hintRef: "§ 3.01, стр. 58: фоторезистор меняет сопротивление; камера по его сигналу решает, нужна ли вспышка."
+              },
+              {
+                prompt:
+                  'Проверьте контроллер уличного фонаря и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[ТЕХПАСПОРТ: УЛИЧНЫЙ ФОНАРЬ]</b><br>' +
+                    '1) Что определяет фоторезисторный датчик у света: <b class="text-sky-300">ИНТЕНСИВНОСТЬ</b> или <b class="text-sky-300">ВЛАЖНОСТЬ</b>?<br>' +
+                    '2) Когда фонарь включает свет: <b class="text-sky-300">ТЕМНЕЕТ</b> или <b class="text-sky-300">СВЕТЛЕЕТ</b>?<br>' +
+                    '3) Используют ли датчики света в сканерах штрих-кодов: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ИНТЕНСИВНОСТЬ/ВЛАЖНОСТЬ]-[ТЕМНЕЕТ/СВЕТЛЕЕТ]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ИНТЕНСИВНОСТЬ-ТЕМНЕЕТ-ДА",
+                hintRef: "§ 3.01, стр. 58–59: датчик определяет интенсивность света, фонарь включается когда темнеет; сканеры — в списке на стр. 59."
+              },
+              {
+                prompt:
+                  'Проверьте спецификацию электроники и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[ТЕХПАСПОРТ: СМАРТФОН И КАМЕРА]</b><br>' +
+                    '1) Какой элемент лежит в основе датчика света: <b class="text-sky-300">ФОТОРЕЗИСТОР</b> или <b class="text-sky-300">МИКРОВОЛНА</b>?<br>' +
+                    '2) Ставят ли датчики света в смартфоны и экраны дисплеев: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?<br>' +
+                    '3) Прибор с рис. 3.06, управляющий вспышкой: <b class="text-sky-300">КАМЕРА</b> или <b class="text-sky-300">СУШИЛКА</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ФОТОРЕЗИСТОР/МИКРОВОЛНА]-[ДА/НЕТ]-[КАМЕРА/СУШИЛКА]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ФОТОРЕЗИСТОР-ДА-КАМЕРА",
+                hintRef: "§ 3.01, стр. 58–59: фоторезистор, рис. 3.06 (цифровая камера) и список устройств на стр. 59."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 58–59)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      const STAGE_09 = {
+        id: 9,
+        title: "Этап 9. Преимущества и ограничения сенсорных систем",
+        shortName: "9. Плюсы и риски",
+        ref: "§ 3.01, стр. 55, 59",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 плюсов и ограничений)
+          function () {
+            const pool = [
+              {
+                left: "Работа 24 часа в сутки, 365 дней в году",
+                right: "Обеспечивает регулярный мониторинг без человеческой ошибки"
+              },
+              {
+                left: "Опасные для человека среды",
+                right: "Позволяет контролировать ситуацию без риска и быстрее реагировать"
+              },
+              {
+                left: "Усталость и повторяющиеся действия",
+                right: "Фактор, из-за которого человек уступает системе в точности"
+              },
+              {
+                left: "Нестандартная ситуация",
+                right: "Компьютер не всегда способен сам принять решение, как человек"
+              },
+              {
+                left: "Перебои с электричеством",
+                right: "Риск неисправностей из-за энергозависимости системы"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.01, стр. 59)",
+              prompt: "Весы инженера: сопоставьте фактор с преимуществом или ограничением сенсорной системы:",
+              hintRef: "§ 3.01, стр. 59: просмотрите текст о пользе, врезку «Внимание!» и два ограничения систем.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (multi: 3 аналитических кейса)
+          function () {
+            const variants = [
+              {
+                prompt: "Предприятие выбирает между ручным контролем и компьютерной системой с датчиками. Отметьте ВСЕ преимущества сенсорной системы:",
+                hintRef: "§ 3.01, стр. 59: абзацы о надёжности, скорости и врезка «Внимание!».",
+                options: [
+                  { label: "Работает 24/365 с высокой точностью и не подвержена усталости", correct: true },
+                  { label: "Быстрее человека обрабатывает данные и реагирует в опасной среде", correct: true },
+                  { label: "Принимает последовательные решения и исключает ошибки измерения", correct: true },
+                  { label: "Всегда самостоятельно находит нестандартное решение лучше человека", correct: false },
+                  { label: "Полностью независима от перебоев с электропитанием", correct: false }
+                ]
+              },
+              {
+                prompt: "Почему нельзя полагаться ТОЛЬКО на компьютерные системы мониторинга и управления? Отметьте ВСЕ ограничения из учебника:",
+                hintRef: "§ 3.01, стр. 59: найдите абзацы про нестандартные решения и энергозависимость.",
+                options: [
+                  { label: "Системы энергозависимы: при перебоях с электричеством возможны неисправности", correct: true },
+                  { label: "Иногда компьютер не может сам принять нестандартное решение, как человек", correct: true },
+                  { label: "Датчики не способны проводить точные измерения дольше одного часа", correct: false },
+                  { label: "Компьютер обрабатывает показания медленнее человека", correct: false },
+                  { label: "Датчики нельзя применять в опасных для человека условиях", correct: false }
+                ]
+              },
+              {
+                prompt: "Почему сенсорная система надёжнее человека при длительных однотипных наблюдениях? Отметьте ВСЕ верные причины:",
+                hintRef: "§ 3.01, стр. 59: сравнение длительных повторяющихся действий человека и системы.",
+                options: [
+                  { label: "Человеку трудно долго и точно выполнять повторяющиеся действия", correct: true },
+                  { label: "На решения человека влияют внешние факторы, например усталость", correct: true },
+                  { label: "Один или несколько датчиков быстро собирают данные вместо нескольких людей", correct: true },
+                  { label: "Компьютер не нуждается в электричестве и работает на воздухе", correct: false },
+                  { label: "Система вообще не использует логические операции при принятии решений", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (§ 3.01, стр. 59)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 коротких аудита рисков)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Проведите аудит круглосуточного сенсорного поста и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[АУДИТ: ПОСТ 24/365]</b><br>' +
+                    '1) Сколько часов в сутки работает система (врезка «Внимание!», стр. 59): <b class="text-sky-300">24</b> или <b class="text-sky-300">12</b>?<br>' +
+                    '2) Сколько дней в году она ведёт регулярный мониторинг: <b class="text-sky-300">365</b> или <b class="text-sky-300">300</b>?<br>' +
+                    '3) Зависит ли работа системы от электричества: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "ЦИФРЫ И РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [24/12]-[365/300]-[ДА/НЕТ]",
+                placeholder: "ЧИСЛО-ЧИСЛО-СЛОВО",
+                expectedAnswer: "24-365-ДА",
+                hintRef: "§ 3.01, стр. 59: врезка «Внимание!» (24 часа, 365 дней) и последний абзац про энергозависимость."
+              },
+              {
+                prompt:
+                  'Сравните человека и компьютер на опасном объекте — введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[АУДИТ: ЧЕЛОВЕК VS КОМПЬЮТЕР]</b><br>' +
+                    '1) Какой фактор мешает человеку при долгих решениях (стр. 59): <b class="text-sky-300">УСТАЛОСТЬ</b> или <b class="text-sky-300">ЭКРАН</b>?<br>' +
+                    '2) Кто быстрее реагирует в опасной среде: <b class="text-sky-300">КОМПЬЮТЕР</b> или <b class="text-sky-300">ЧЕЛОВЕК</b>?<br>' +
+                    '3) Всегда ли компьютер сам примет нестандартное решение: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [УСТАЛОСТЬ/ЭКРАН]-[КОМПЬЮТЕР/ЧЕЛОВЕК]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "УСТАЛОСТЬ-КОМПЬЮТЕР-НЕТ",
+                hintRef: "§ 3.01, стр. 59: люди подвержены усталости, компьютер быстрее в опасных средах, но не всегда примет нестандартное решение."
+              },
+              {
+                prompt:
+                  'Проверьте отчёт о надёжности сенсорного мониторинга и введите код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-rose-400">[АУДИТ: НАДЁЖНОСТЬ И СБОИ]</b><br>' +
+                    '1) Чью ошибку в процессе измерения исключают датчики: <b class="text-sky-300">ЧЕЛОВЕКА</b> или <b class="text-sky-300">ПРИВОДА</b>?<br>' +
+                    '2) Какая система надёжнее в долгих однотипных замерах: <b class="text-sky-300">СЕНСОРНАЯ</b> или <b class="text-sky-300">РУЧНАЯ</b>?<br>' +
+                    '3) Что с электричеством вызывает неисправности (стр. 59): <b class="text-sky-300">ПЕРЕБОЙ</b> или <b class="text-sky-300">ТИШИНА</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ЧЕЛОВЕКА/ПРИВОДА]-[СЕНСОРНАЯ/РУЧНАЯ]-[ПЕРЕБОЙ/ТИШИНА]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ЧЕЛОВЕКА-СЕНСОРНАЯ-ПЕРЕБОЙ",
+                hintRef: "§ 3.01, стр. 59: сенсорная система надёжнее человека, исключает человеческую ошибку, но уязвима к перебоям электричества."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.01, стр. 59)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+const STAGE_10 = {
+        id: 10,
+        title: "Этап 10. Итоги главы и комплексное проектирование",
+        shortName: "10. Итоги и практика",
+        ref: "§ 3.02, стр. 59–60",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching: 4 из 5 основных типов датчиков из вывода § 3.02)
+          function () {
+            const pool = [
+              {
+                left: "Датчик движения",
+                right: "Сигнализация, поворот камер, автодвери и шлагбаумы"
+              },
+              {
+                left: "Датчик давления",
+                right: "Подушки безопасности, потоки в трубах и атмосфера подлодки"
+              },
+              {
+                left: "Датчик влажности",
+                right: "Прогноз погоды, профилактика аллергии и уход за урожаем"
+              },
+              {
+                left: "Датчик температуры",
+                right: "Регулировка воды и воздуха в стиральной, сушильной и холодильнике"
+              },
+              {
+                left: "Датчик освещённости (света)",
+                right: "Вспышка фотокамеры, уличные фонари, смартфоны и сканеры"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (§ 3.02, стр. 60)",
+              prompt: "Итоговая классификация: сопоставьте каждый из 5 типов датчиков с его сферой применения:",
+              hintRef: "§ 3.02, стр. 60: перечень 5 основных типов датчиков в выводе и их примеры из § 3.01.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 2 • Понимание (multi: 3 кейса по выводу § 3.02 и контрольным вопросам стр. 60)
+          function () {
+            const variants = [
+              {
+                prompt: "Проект «Эко-офис» (вопрос №5, стр. 60): отметьте ВСЕ решения на датчиках, которые сделают офис экологичнее:",
+                hintRef: "§ 3.01, стр. 56–59 и вопрос №5, стр. 60: экономия света, воды и контроль микроклимата.",
+                options: [
+                  { label: "Датчики движения выключают свет и воду, когда в комнате никого нет", correct: true },
+                  { label: "Датчики света включают освещение только при снижении яркости", correct: true },
+                  { label: "Датчики температуры и влажности поддерживают комфортный климат без перерасхода", correct: true },
+                  { label: "Замена всех датчиков ручным обходом сотрудников раз в сутки", correct: false },
+                  { label: "Установка подушек безопасности на каждом рабочем столе", correct: false }
+                ]
+              },
+              {
+                prompt: "Мониторинг на АЭС (вопрос №3, стр. 60): отметьте ВСЕ главные плюсы использования датчиков на станции:",
+                hintRef: "§ 3.01, стр. 55, 57, 59 и § 3.02, стр. 60: работа в опасной среде, точность и скорость.",
+                options: [
+                  { label: "Людям не приходится проводить замеры в опасной среде с радиацией", correct: true },
+                  { label: "Система ведёт регулярные и точные измерения 24 часа в сутки, 365 дней в году", correct: true },
+                  { label: "Компьютер быстрее человека обрабатывает показания и реагирует на угрозу", correct: true },
+                  { label: "Датчики продолжают работать без ограничений при полном отключении электричества", correct: false },
+                  { label: "Система всегда сама примет нестандартное решение лучше инженера", correct: false }
+                ]
+              },
+              {
+                prompt: "Сверяемся с выводом главы (§ 3.02, стр. 59–60). Отметьте ВСЕ верные итоговые положения:",
+                hintRef: "§ 3.02, стр. 59–60: прочитайте весь раздел «Вывод».",
+                options: [
+                  { label: "Система мониторинга выводит данные в виде чисел, диаграмм или печатает на принтере", correct: true },
+                  { label: "Система управления запускает или прекращает действие по заданным значениям", correct: true },
+                  { label: "Помимо 5 основных, существуют и другие датчики, например звука и газа", correct: true },
+                  { label: "Датчики используются только для мониторинга и не умеют запускать управление", correct: false },
+                  { label: "Системы мониторинга нужны лишь для того, чтобы заменить принтеры и экраны", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (§ 3.02, стр. 59–60)",
+              prompt: v.prompt,
+              hintRef: v.hintRef,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input: 3 итоговых проекта по контрольным вопросам стр. 60)
+          function () {
+            const variants = [
+              {
+                prompt:
+                  'Защитите проект экологичного офиса (вопрос №5) и введите 3-сегментный код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-emerald-400">[ПРОЕКТ: ЭКОЛОГИЧНЫЙ ОФИС]</b><br>' +
+                    '1) Какой датчик выключит лампы после ухода людей: <b class="text-sky-300">ДВИЖЕНИЯ</b> или <b class="text-sky-300">ДАВЛЕНИЯ</b>?<br>' +
+                    '2) Что ещё экономит этот датчик в санузлах вместе со светом: <b class="text-sky-300">ВОДУ</b> или <b class="text-sky-300">ГАЗ</b>?<br>' +
+                    '3) Какой датчик подстроит лампы под сумерки за окном: <b class="text-sky-300">СВЕТА</b> или <b class="text-sky-300">ЗВУКА</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ДВИЖЕНИЯ/ДАВЛЕНИЯ]-[ВОДУ/ГАЗ]-[СВЕТА/ЗВУКА]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ДВИЖЕНИЯ-ВОДУ-СВЕТА",
+                hintRef: "§ 3.01, стр. 56–58 и вопрос №5, стр. 60: датчики движения экономят свет и воду, а датчик света следит за яркостью."
+              },
+              {
+                prompt:
+                  'Оцените систему управления в бытовой технике (вопрос №4) и введите код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-sky-400">[ПРОЕКТ: УМНАЯ БЫТОВАЯ ТЕХНИКА]</b><br>' +
+                    '1) Главный датчик стиральной, сушильной и холодильника: <b class="text-sky-300">ТЕМПЕРАТУРЫ</b> или <b class="text-sky-300">ДАВЛЕНИЯ</b>?<br>' +
+                    '2) Кто сравнивает данные с нормой и даёт команду нагреть/охладить: <b class="text-sky-300">МИКРОПРОЦЕССОР</b> или <b class="text-sky-300">ПРИНТЕР</b>?<br>' +
+                    '3) Уязвима ли эта техника при перебоях с электричеством: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ТЕМПЕРАТУРЫ/ДАВЛЕНИЯ]-[МИКРОПРОЦЕССОР/ПРИНТЕР]-[ДА/НЕТ]",
+                placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+                expectedAnswer: "ТЕМПЕРАТУРЫ-МИКРОПРОЦЕССОР-ДА",
+                hintRef: "§ 3.01, стр. 58–59 и вопрос №4, стр. 60: датчики температуры + микропроцессор, ограничение — энергозависимость."
+              },
+              {
+                prompt:
+                  'Проверьте допуск системы мониторинга АЭС (вопрос №3) и введите код:' +
+                  '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                    '<b class="text-amber-400">[ПРОЕКТ: МОНИТОРИНГ НА АЭС]</b><br>' +
+                    '1) Тип среды для человека на АЭС: <b class="text-sky-300">ОПАСНАЯ</b> или <b class="text-sky-300">БЕЗОПАСНАЯ</b>?<br>' +
+                    '2) Сколько часов в сутки система ведёт замеры: <b class="text-sky-300">24</b> или <b class="text-sky-300">8</b>?<br>' +
+                    '3) Способен ли компьютер всегда сам принять нестандартное решение: <b class="text-sky-300">ДА</b> или <b class="text-sky-300">НЕТ</b>?' +
+                  '</span>',
+                helperAlphabet: "РУССКАЯ РАСКЛАДКА И ЦИФРЫ, ЧЕРЕЗ ДЕФИС • [ОПАСНАЯ/БЕЗОПАСНАЯ]-[24/8]-[ДА/НЕТ]",
+                placeholder: "СЛОВО-ЧИСЛО-СЛОВО",
+                expectedAnswer: "ОПАСНАЯ-24-НЕТ",
+                hintRef: "§ 3.01, стр. 55, 59 и вопрос №3, стр. 60: опасная среда, работа 24/365, но ограничение в нестандартных ситуациях."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (§ 3.02, стр. 59–60)",
+              prompt: v.prompt,
+              helperAlphabet: v.helperAlphabet,
+              placeholder: v.placeholder,
+              expectedAnswer: v.expectedAnswer,
+              hintRef: v.hintRef
+            };
+          }
+        ]
+      };
+
+      // Расширенный модуль бонусных заданий (8 разноплановых заданий по всей главе и контрольным вопросам)
+      const BONUS_MODULE = {
+        lastIndex: -1,
+        tasks: [
+          // Бонус 1 (single): Контрольный вопрос №1 + цепочка обработки (§ 3.01–3.02)
+          function () {
+            return {
+              type: "single",
+              badge: "⚡ БОНУС 1/8 • Контрольный вопрос №1 (стр. 55, 60)",
+              prompt: "Выберите наиболее точное определение датчика и его роли в компьютерной системе:",
+              hintRef: "§ 3.01, стр. 55 и § 3.02, стр. 59–60 (контрольный вопрос №1).",
+              options: shuffle([
+                { label: "Устройство, получающее данные из среды для передачи компьютеру и мониторинга или управления", correct: true },
+                { label: "Интегральная микросхема, которая сравнивает цифровые значения и отдаёт команды", correct: false },
+                { label: "Двигатель, который физически открывает шлагбаум или включает уличный фонарь", correct: false },
+                { label: "Программа для распечатки готовых графиков и диаграмм на принтере", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 2 (matching): Контрольный вопрос №2 — два типа датчиков в сигнализации
+          function () {
+            const pool = [
+              {
+                left: "Пассивный инфракрасный датчик",
+                right: "Обнаруживает ИК-энергию нарушителя, сам ничего не излучая"
+              },
+              {
+                left: "Активный микроволновый датчик",
+                right: "Излучает микроволны и ловит их ускоренное отражение"
+              },
+              {
+                left: "Типичное место монтажа ИК-датчика",
+                right: "На стене в углу охраняемого помещения"
+              },
+              {
+                left: "Общий недостаток датчиков движения",
+                right: "Не застрахованы от ошибок и ложных срабатываний"
+              },
+              {
+                left: "Совмещение активного и пассивного датчиков",
+                right: "Снижает число ложных тревог в системе безопасности"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "⚡ БОНУС 2/8 • Контрольный вопрос №2 (стр. 56, 60)",
+              prompt: "Эксперт по сигнализации: сопоставьте элемент охранной системы с его характеристикой:",
+              hintRef: "§ 3.01, стр. 56 («Датчики движения», врезка «Задание») и вопрос №2 на стр. 60.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Бонус 3 (multi): Контрольный вопрос №3 — мониторинг на АЭС
+          function () {
+            return {
+              type: "multi",
+              badge: "⚡ БОНУС 3/8 • Контрольный вопрос №3 (стр. 55, 57, 59–60)",
+              prompt: "Почему на атомной электростанции для мониторинга среды и потоков незаменимы датчики? Отметьте ВСЕ верные доводы:",
+              hintRef: "§ 3.01, стр. 55, 57, 59 и вопрос №3 на стр. 60.",
+              options: shuffle([
+                { label: "Защищают людей от работы в опасной среде с уровнем радиации", correct: true },
+                { label: "Обеспечивают непрерывный контроль 24/365 без усталости и человеческих ошибок", correct: true },
+                { label: "Датчики давления следят за безопасностью газовых и жидких потоков", correct: true },
+                { label: "Позволяют компьютеру быстрее человека реагировать на отклонения", correct: true },
+                { label: "Полностью исключают любые неисправности при отключении электроэнергии", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 4 (matching): Контрольный вопрос №4 — оценка систем в бытовой технике
+          function () {
+            const pool = [
+              {
+                left: "Стиральная и посудомоечная машины",
+                right: "Микропроцессор нагревает или охлаждает воду по датчику"
+              },
+              {
+                left: "Сушильная машина",
+                right: "Контролирует температуру входящего горячего воздуха"
+              },
+              {
+                left: "Холодильник",
+                right: "Снижает внутреннюю температуру по сигналу датчика"
+              },
+              {
+                left: "Плюс автоматизации в быту",
+                right: "Точный и непрерывный контроль без участия человека"
+              },
+              {
+                left: "Ограничение систем управления в быту",
+                right: "Энергозависимость и риск сбоя при перебоях электричества"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "⚡ БОНУС 4/8 • Контрольный вопрос №4 (стр. 58–60)",
+              prompt: "Оценка бытовой техники: сопоставьте прибор или критерий с его точным описанием:",
+              hintRef: "§ 3.01, стр. 58–59 и контрольный вопрос №4 на стр. 60.",
+              pairs: pickMany(pool, 4),
+              choices: shuffle(pool.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Бонус 5 (multi): Контрольный вопрос №5 — экологичный офис
+          function () {
+            return {
+              type: "multi",
+              badge: "⚡ БОНУС 5/8 • Контрольный вопрос №5 (стр. 56–60)",
+              prompt: "Архитектор проектирует экологически чистый офис. Отметьте ВСЕ меры, опирающиеся на датчики из главы 3:",
+              hintRef: "§ 3.01, стр. 56–58 (врезка про экологичный бизнес) и вопрос №5 на стр. 60.",
+              options: shuffle([
+                { label: "Датчики движения отключают освещение в пустых кабинетах и коридорах", correct: true },
+                { label: "Датчики движения перекрывают воду, чтобы она не расходовалась впустую", correct: true },
+                { label: "Датчики света регулируют яркость ламп с учётом уличного освещения", correct: true },
+                { label: "Датчики влажности и температуры поддерживают здоровый микроклимат без лишних затрат", correct: true },
+                { label: "Полный отказ от микропроцессоров и переход на ручную запись показаний в журнал", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 6 (single): Физические принципы датчиков по всей главе
+          function () {
+            return {
+              type: "single",
+              badge: "⚡ БОНУС 6/8 • Физика датчиков (§ 3.01, стр. 56–58)",
+              prompt: "В каком варианте ВСЕ три пары «тип датчика → физический принцип» указаны верно?",
+              hintRef: "§ 3.01, стр. 57–58: сверьте пьезосопротивление, ёмкостный метод и фоторезистор.",
+              options: shuffle([
+                { label: "Давление → пьезосопротивление; влажность → ёмкостный метод; свет → фоторезистор", correct: true },
+                { label: "Давление → фоторезистор; влажность → микроволны; свет → пьезосопротивление", correct: false },
+                { label: "Давление → ёмкостный метод; влажность → фоторезистор; свет → инфракрасные волны", correct: false },
+                { label: "Давление → пьезосопротивление; влажность → фоторезистор; свет → ёмкостный метод", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 7 (input): Прикладной кейс по давлению (химзавод и подлодка)
+          function () {
+            return {
+              type: "input",
+              badge: "⚡ БОНУС 7/8 • Бортовой инженер (стр. 57–58)",
+              prompt:
+                'Соберите 3-сегментный код безопасности для подлодки и трубопровода:' +
+                '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                  '<b class="text-indigo-400">[СВОДНЫЙ КЕЙС: ГЛУБИНА И ТРУБОПРОВОД]</b><br>' +
+                  '1) Какой датчик контролирует и трубы химзавода, и кокпит подлодки: <b class="text-sky-300">ДАВЛЕНИЯ</b> или <b class="text-sky-300">СВЕТА</b>?<br>' +
+                  '2) Потоки жидкостей и чего ещё он проверяет в трубах: <b class="text-sky-300">ГАЗОВ</b> или <b class="text-sky-300">ВОЛН</b>?<br>' +
+                  '3) Условия чего он поддерживает в кабине подлодки (стр. 57): <b class="text-sky-300">ДЫХАНИЯ</b> или <b class="text-sky-300">ОСВЕЩЕНИЯ</b>?' +
+                '</span>',
+              helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [ДАВЛЕНИЯ/СВЕТА]-[ГАЗОВ/ВОЛН]-[ДЫХАНИЯ/ОСВЕЩЕНИЯ]",
+              placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+              expectedAnswer: "ДАВЛЕНИЯ-ГАЗОВ-ДЫХАНИЯ",
+              hintRef: "§ 3.01, стр. 57–58: раздел «Датчики давления» (трубопроводы, химзаводы, подводная лодка)."
+            };
+          },
+
+          // Бонус 8 (input): Сквозной блиц по всей главе 3
+          function () {
+            return {
+              type: "input",
+              badge: "⚡ БОНУС 8/8 • Сквозной блиц по Главе 3 (стр. 55–60)",
+              prompt:
+                'Соберите 3-сегментный мастер-код по архитектуре систем мониторинга и управления:' +
+                '<span class="block mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 font-mono-code text-xs md:text-sm font-normal leading-relaxed border border-slate-700">' +
+                  '<b class="text-amber-400">[МАСТЕР-БЛИЦ: ГЛАВА 3]</b><br>' +
+                  '1) Преобразует аналоговый сигнал датчика в цифровой (3 буквы): <b class="text-sky-300">АЦП</b> или <b class="text-sky-300">АЭС</b>?<br>' +
+                  '2) Светочувствительный элемент датчика освещённости: <b class="text-sky-300">ФОТОРЕЗИСТОР</b> или <b class="text-sky-300">АКТУАТОР</b>?<br>' +
+                  '3) На чём система мониторинга может распечатать данные (§ 3.02): <b class="text-sky-300">ПРИНТЕР</b> или <b class="text-sky-300">ПРИВОД</b>?' +
+                '</span>',
+              helperAlphabet: "РУССКАЯ РАСКЛАДКА, ЧЕРЕЗ ДЕФИС • [АЦП/АЭС]-[ФОТОРЕЗИСТОР/АКТУАТОР]-[ПРИНТЕР/ПРИВОД]",
+              placeholder: "СЛОВО1-СЛОВО2-СЛОВО3",
+              expectedAnswer: "АЦП-ФОТОРЕЗИСТОР-ПРИНТЕР",
+              hintRef: "§ 3.01, стр. 55, 58 и § 3.02, стр. 60: АЦП, фоторезистор и вывод мониторинга на принтер."
+            };
+          }
+        ],
+        generate: function (stageIndex, stageModule) {
+          const candidates = [];
+          for (let i = 0; i < this.tasks.length; i++) {
+            if (i !== this.lastIndex) {
+              candidates.push(i);
+            }
+          }
+          const pickedIdx = pickOne(candidates);
+          this.lastIndex = pickedIdx;
+          return this.tasks[pickedIdx]();
+        }
+      };
+
+      // === КОНЕЦ НЕЗАВИСИМЫХ МОДУЛЕЙ ЭТАПОВ ===
+
+      const STAGES_CONFIG = [
+        STAGE_01, STAGE_02, STAGE_03, STAGE_04, STAGE_05,
+        STAGE_06, STAGE_07, STAGE_08, STAGE_09, STAGE_10
+      ];
+
+      /***********************************************************************
+       * 2. РАСПИСАНИЕ И КОНФИГУРАЦИЯ ВРЕМЕНИ УРОКА
+       ***********************************************************************/
+      const SCHEDULE_SLOTS = [
+        { hour: 10, minute: 40, label: "10:40", mode: "60MIN", durationMin: 60, requiredLevels: 3 },
+        { hour: 11, minute: 30, label: "11:30", mode: "35MIN", durationMin: 35, requiredLevels: 2 },
+        { hour: 11, minute: 55, label: "11:55", mode: "60MIN", durationMin: 60, requiredLevels: 3 },
+        { hour: 12, minute: 20, label: "12:20", mode: "35MIN", durationMin: 35, requiredLevels: 2 }
+      ];
+
+      const MAX_PAUSE_SECONDS = 300; // 5 минут максимум на 1 паузу за урок
+      const READING_LOCK_STANDARD_SEC = 3; // Защита от прокликивания на обычных уровнях (3 с)
+      const READING_LOCK_BONUS_SEC = 5;    // Усиленная защита от прокликивания в бонус-режиме (5 с)
+
+      let currentLessonMode = "60MIN";
+      let TOTAL_LESSON_SEC = 3600;
+
+      function applyLessonModeTimings(mode) {
+        currentLessonMode = mode === "35MIN" ? "35MIN" : "60MIN";
+        let cumulative = 0;
+        for (let i = 0; i < STAGES_CONFIG.length; i++) {
+          const s = STAGES_CONFIG[i];
+          s.durationSec = currentLessonMode === "35MIN" ? s.duration35Sec : s.duration60Sec;
+          s.startOffsetSec = cumulative;
+          s.endOffsetSec = cumulative + s.durationSec;
+          cumulative += s.durationSec;
+        }
+        TOTAL_LESSON_SEC = cumulative;
+      }
+
+      function getRequiredLevelsForPass(mode) {
+        const m = mode || currentLessonMode;
+        return m === "35MIN" ? 2 : 3;
+      }
+
+      function isStagePassed(stageState, mode) {
+        return stageState.levelsCompleted >= getRequiredLevelsForPass(mode);
+      }
+
+      applyLessonModeTimings("60MIN");
+
+      /***********************************************************************
+       * 3. СОСТОЯНИЕ УЧЕНИКА (ПРОГРЕСС, ПАУЗА, ШТРАФЫ)
+       ***********************************************************************/
+      function createFreshState() {
+        return {
+          seed: Math.floor(Math.random() * 900000) + 100000,
+          bonusPoints: 0,
+          consecutiveErrors: 0,
+          pauseUsed: false,
+          isPaused: false,
+          pauseStartedAtMs: null,
+          totalPausedMs: 0,
+          stages: STAGES_CONFIG.map(function (s) {
+            return {
+              id: s.id,
+              levelsCompleted: 0,
+              passed: false,
+              bonusSolvedInStage: 0
+            };
+          })
+        };
+      }
+
+      function loadOrInitState() {
+        try {
+          const raw = sessionStorage.getItem(LESSON_META.StorageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.stages) && parsed.stages.length === 10) {
+              // Если страница перезагружена во время активной паузы, корректно учитываем прошедшее время паузы
+              if (parsed.isPaused && parsed.pauseStartedAtMs) {
+                const spentMs = Math.min(MAX_PAUSE_SECONDS * 1000, Math.max(0, Date.now() - parsed.pauseStartedAtMs));
+                if (spentMs >= MAX_PAUSE_SECONDS * 1000) {
+                  parsed.totalPausedMs = (parsed.totalPausedMs || 0) + MAX_PAUSE_SECONDS * 1000;
+                  parsed.isPaused = false;
+                  parsed.pauseStartedAtMs = null;
+                }
+              }
+              return parsed;
+            }
+          }
+        } catch (err) {}
+        return createFreshState();
+      }
+
+      let appState = loadOrInitState();
+
+      function saveState() {
+        try {
+          sessionStorage.setItem(LESSON_META.StorageKey, JSON.stringify(appState));
+        } catch (err) {}
+      }
+
+      /***********************************************************************
+       * 4. УПРАВЛЕНИЕ РАСПИСАНИЕМ (ВСЕГДА СТАРТ С ЭКРАНА ОЖИДАНИЯ) И ПАУЗОЙ
+       ***********************************************************************/
+      let timeMode = "AUTO"; // "AUTO", "FORCE_LESSON", "FORCE_WAITING", "FORCE_FINAL"
+      let forcedStartTimestampMs = null;
+
+      // При запуске приложения мы фиксируем ТОЛЬКО будущий ближайший слот,
+      // чтобы никогда не открывать задания уже начавшихся в прошлом уроков.
+      let scheduledTargetSlot = null;
+      let lockedAutoSlot = null;
+
+      let activeStageIndex = -1;
+      let currentTaskData = null;
+      let selectedSingleIndex = null;
+      let selectedMultiIndices = {};
+
+      // Таймеры защиты от прокликивания и штрафов
+      let cooldownTimerId = null;
+      let cooldownRemainingSec = 0;
+      let readingLockTimerId = null;
+      let readingLockRemainingSec = 0;
+      let isEvaluatingAnswer = false;
+      let lastErrorHintText = "";
+
+      function findNearestUpcomingSlot(now) {
+        let nearestSlot = null;
+        let nearestDiffSec = null;
+
+        for (let i = 0; i < SCHEDULE_SLOTS.length; i++) {
+          const slot = SCHEDULE_SLOTS[i];
+          const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), slot.hour, slot.minute, 0, 0);
+          const diffSec = Math.floor((candidate.getTime() - now.getTime()) / 1000);
+          if (diffSec > 0 && (nearestDiffSec === null || diffSec < nearestDiffSec)) {
+            nearestDiffSec = diffSec;
+            nearestSlot = {
+              hour: slot.hour,
+              minute: slot.minute,
+              label: slot.label,
+              mode: slot.mode,
+              durationMin: slot.durationMin,
+              requiredLevels: slot.requiredLevels,
+              targetTimestampMs: candidate.getTime(),
+              isTomorrow: false
+            };
+          }
+        }
+
+        if (!nearestSlot) {
+          const first = SCHEDULE_SLOTS[0];
+          const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, first.hour, first.minute, 0, 0);
+          nearestDiffSec = Math.floor((tomorrow.getTime() - now.getTime()) / 1000);
+          nearestSlot = {
+            hour: first.hour,
+            minute: first.minute,
+            label: first.label,
+            mode: first.mode,
+            durationMin: first.durationMin,
+            requiredLevels: first.requiredLevels,
+            targetTimestampMs: tomorrow.getTime(),
+            isTomorrow: true
+          };
+        }
+
+        return { slot: nearestSlot, secondsUntilStart: nearestDiffSec };
+      }
+
+      // Инициализируем целевой будущий слот при открытии страницы:
+      // приложение всегда открывается в режиме ожидания ближайшего будущего урока.
+      function lockNextUpcomingSlotOnStartup() {
+        const up = findNearestUpcomingSlot(new Date());
+        scheduledTargetSlot = up.slot;
+        lockedAutoSlot = null;
+      }
+
+      lockNextUpcomingSlotOnStartup();
+
+      // Подсчёт суммарного времени, проведённого на паузе (в миллисекундах)
+      function getEffectivePausedMs(nowMs) {
+        let total = appState.totalPausedMs || 0;
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          const currentPauseElapsed = Math.max(0, nowMs - appState.pauseStartedAtMs);
+          total += Math.min(MAX_PAUSE_SECONDS * 1000, currentPauseElapsed);
+        }
+        return total;
+      }
+
+      function startStudentPause() {
+        if (appState.pauseUsed || appState.isPaused) return;
+        appState.pauseUsed = true;
+        appState.isPaused = true;
+        appState.pauseStartedAtMs = Date.now();
+        saveState();
+        tickMainLoop();
+      }
+
+      function resumeFromStudentPause() {
+        if (!appState.isPaused) return;
+        const nowMs = Date.now();
+        const spentMs = Math.min(
+          MAX_PAUSE_SECONDS * 1000,
+          Math.max(0, nowMs - (appState.pauseStartedAtMs || nowMs))
+        );
+        appState.totalPausedMs = (appState.totalPausedMs || 0) + spentMs;
+        appState.isPaused = false;
+        appState.pauseStartedAtMs = null;
+        saveState();
+        tickMainLoop();
+      }
+
+      function computeLessonStatus() {
+        const now = new Date();
+        const nowMs = now.getTime();
+
+        // Проверяем, не истекли ли 5 минут паузы
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          const pauseElapsedSec = Math.floor((nowMs - appState.pauseStartedAtMs) / 1000);
+          if (pauseElapsedSec >= MAX_PAUSE_SECONDS) {
+            resumeFromStudentPause();
+          }
+        }
+
+        if (timeMode === "FORCE_WAITING") {
+          const up = findNearestUpcomingSlot(now);
+          return { state: "WAITING", nextSlot: up.slot, secondsUntilStart: up.secondsUntilStart, now: now };
+        }
+
+        if (timeMode === "FORCE_FINAL") {
+          return { state: "FINISHED", now: now };
+        }
+
+        const pausedMs = getEffectivePausedMs(nowMs);
+
+        if (timeMode === "FORCE_LESSON" && forcedStartTimestampMs !== null) {
+          const elapsedSec = Math.floor((nowMs - forcedStartTimestampMs - pausedMs) / 1000);
+          if (elapsedSec >= TOTAL_LESSON_SEC) {
+            return { state: "FINISHED", now: now };
+          }
+          return {
+            state: "ACTIVE",
+            elapsedSec: Math.max(0, elapsedSec),
+            now: now
+          };
+        }
+
+        // Режим AUTO: проверяем, наступило ли время запланированного при старте слота
+        if (!lockedAutoSlot && scheduledTargetSlot && nowMs >= scheduledTargetSlot.targetTimestampMs) {
+          lockedAutoSlot = {
+            label: scheduledTargetSlot.label,
+            mode: scheduledTargetSlot.mode,
+            durationMin: scheduledTargetSlot.durationMin,
+            startMs: scheduledTargetSlot.targetTimestampMs
+          };
+          applyLessonModeTimings(lockedAutoSlot.mode);
+        }
+
+        if (lockedAutoSlot) {
+          applyLessonModeTimings(lockedAutoSlot.mode);
+          const elapsedSec = Math.floor((nowMs - lockedAutoSlot.startMs - pausedMs) / 1000);
+          if (elapsedSec >= 0 && elapsedSec < TOTAL_LESSON_SEC) {
+            return { state: "ACTIVE", elapsedSec: elapsedSec, now: now };
+          } else if (elapsedSec >= TOTAL_LESSON_SEC) {
+            return { state: "FINISHED", now: now };
+          }
+        }
+
+        // До наступления целевого слота всегда показываем экран ожидания
+        if (!scheduledTargetSlot || scheduledTargetSlot.targetTimestampMs <= nowMs) {
+          scheduledTargetSlot = findNearestUpcomingSlot(now).slot;
+        }
+        const secondsUntil = Math.max(0, Math.floor((scheduledTargetSlot.targetTimestampMs - nowMs) / 1000));
+
+        return {
+          state: "WAITING",
+          nextSlot: scheduledTargetSlot,
+          secondsUntilStart: secondsUntil,
+          now: now
+        };
+      }
+
+      function formatHMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return [h, m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      function formatMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return [m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      /***********************************************************************
+       * 5. ЗАГРУЗКА ЗАДАНИЙ, ЗАЩИТА ОТ ПРОКЛИКИВАНИЯ И ОТРИСОВКА РАБОЧЕЙ ЗОНЫ
+       ***********************************************************************/
+      function clearTaskTimers() {
+        if (cooldownTimerId) {
+          clearInterval(cooldownTimerId);
+          cooldownTimerId = null;
+        }
+        cooldownRemainingSec = 0;
+
+        if (readingLockTimerId) {
+          clearInterval(readingLockTimerId);
+          readingLockTimerId = null;
+        }
+        readingLockRemainingSec = 0;
+        isEvaluatingAnswer = false;
+      }
+
+      function startReadingLock(seconds) {
+        if (readingLockTimerId) {
+          clearInterval(readingLockTimerId);
+        }
+        readingLockRemainingSec = seconds;
+        updateSubmitButtonLockState();
+
+        readingLockTimerId = setInterval(function () {
+          // Если урок поставлен на паузу, таймер чтения тоже ждёт
+          if (appState.isPaused) return;
+
+          readingLockRemainingSec -= 1;
+          if (readingLockRemainingSec <= 0) {
+            readingLockRemainingSec = 0;
+            clearInterval(readingLockTimerId);
+            readingLockTimerId = null;
+          }
+          updateSubmitButtonLockState();
+        }, 1000);
+      }
+
+      function updateSubmitButtonLockState() {
+        const submitBtn = document.getElementById("submitTaskBtn");
+        if (!submitBtn) return;
+
+        if (readingLockRemainingSec > 0) {
+          submitBtn.disabled = true;
+          submitBtn.className = "px-6 py-3 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm cursor-not-allowed transition";
+          submitBtn.textContent = "⏳ Внимательно прочитайте задание (" + readingLockRemainingSec + " с)...";
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.className = "px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-sm transition cursor-pointer";
+          submitBtn.textContent = "Проверить ответ →";
+        }
+      }
+
+      function loadCurrentStageTask() {
+        clearTaskTimers();
+        selectedSingleIndex = null;
+        selectedMultiIndices = {};
+
+        if (activeStageIndex < 0 || activeStageIndex >= STAGES_CONFIG.length) return;
+        const stageModule = STAGES_CONFIG[activeStageIndex];
+        const stState = appState.stages[activeStageIndex];
+
+        const isBonus = stState.levelsCompleted >= 3;
+        if (!isBonus) {
+          const levelGenerator = stageModule.levels[stState.levelsCompleted];
+          currentTaskData = levelGenerator();
+        } else {
+          currentTaskData = BONUS_MODULE.generate(activeStageIndex, stageModule);
+        }
+
+        renderWorkspace();
+        startReadingLock(isBonus ? READING_LOCK_BONUS_SEC : READING_LOCK_STANDARD_SEC);
+      }
+
+      function updateHeaderAndStepper(stageIdx, stageRemainingSec) {
+        const stageCfg = STAGES_CONFIG[stageIdx];
+        const stState = appState.stages[stageIdx];
+        const reqLevels = getRequiredLevelsForPass();
+        const passed = isStagePassed(stState);
+        stState.passed = passed;
+
+        document.getElementById("headerStageBadge").textContent = "Этап " + stageCfg.id + " из 10";
+        document.getElementById("headerStageTitle").textContent = stageCfg.title;
+        document.getElementById("headerStageRef").textContent =
+          stageCfg.ref + " • Версия " + (currentLessonMode === "60MIN" ? "60 мин" : "35 мин");
+
+        const subtitleEl = document.getElementById("headerStageSubtitle");
+        if (reqLevels === 3) {
+          subtitleEl.textContent = "Версия 60 мин: 1. Знание → 2. Понимание → 3. Применение (ЗАЧЁТ +1 балл)";
+        } else {
+          subtitleEl.textContent = "Версия 35 мин: 1. Знание → 2. Понимание (ЗАЧЁТ +1 балл) → 3. Применение";
+        }
+
+        // Кружки 1..10
+        const dotsContainer = document.getElementById("stageDotsContainer");
+        dotsContainer.innerHTML = STAGES_CONFIG.map(function (s, idx) {
+          const st = appState.stages[idx];
+          const ok = isStagePassed(st);
+          let cls = "bg-slate-200 text-slate-600 border-slate-300";
+          if (ok && idx === stageIdx) {
+            cls = "bg-emerald-600 text-white border-emerald-700 ring-2 ring-blue-400";
+          } else if (ok) {
+            cls = "bg-emerald-500 text-white border-emerald-600";
+          } else if (idx === stageIdx) {
+            cls = "bg-blue-600 text-white border-blue-700 ring-2 ring-blue-200";
+          } else if (idx < stageIdx) {
+            cls = "bg-rose-100 text-rose-700 border-rose-300";
+          }
+          return '<div class="w-6 h-6 rounded-full border text-[11px] font-extrabold flex items-center justify-center ' + cls + '" title="Этап ' + s.id + ': ' + s.title + '">' + s.id + '</div>';
+        }).join("");
+
+        // Счётчик основных и бонусных баллов
+        const totalEarned = appState.stages.filter(function (s) { return isStagePassed(s); }).length;
+        document.getElementById("headerTotalScore").textContent = totalEarned + " / 10";
+        document.getElementById("headerBonusScore").textContent = "+" + appState.bonusPoints;
+
+        // Флаг усвоения этапа
+        const flagBox = document.getElementById("headerMasteryFlag");
+        const flagIcon = document.getElementById("headerMasteryIcon");
+        const flagText = document.getElementById("headerMasteryText");
+
+        if (passed) {
+          flagBox.className = "px-3.5 py-2 rounded-xl border-2 text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-emerald-100 border-emerald-600 text-emerald-800 shadow-sm";
+          flagIcon.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
+          flagText.textContent = "УСВОЕНИЕ: ДОСТАТОЧНО (+1 БАЛЛ)";
+        } else {
+          flagBox.className = "px-3.5 py-2 rounded-xl border text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-rose-50 border-rose-300 text-rose-800";
+          flagIcon.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+          flagText.textContent = "УСВОЕНИЕ: НЕДОСТАТОЧНО (0 БАЛЛОВ • ШАГОВ: " + stState.levelsCompleted + " ИЗ " + reqLevels + ")";
+        }
+
+        // Кнопка однократной паузы
+        const pauseBtn = document.getElementById("btnStudentPause");
+        if (pauseBtn) {
+          if (appState.pauseUsed) {
+            pauseBtn.disabled = true;
+            pauseBtn.className = "px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed flex items-center gap-1.5";
+            pauseBtn.innerHTML = "<span>⏸ Пауза использована</span>";
+          } else {
+            pauseBtn.disabled = false;
+            pauseBtn.className = "px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5";
+            pauseBtn.innerHTML = "<span>⏸ Пауза (1 раз • до 5 мин)</span>";
+          }
+        }
+
+        // Таймер этапа
+        const timerBox = document.getElementById("headerTimerBox");
+        const timerText = document.getElementById("headerStageTimer");
+        timerText.textContent = formatMS(stageRemainingSec);
+
+        timerBox.classList.remove("timer-warn", "timer-danger");
+        if (stageRemainingSec <= 15) {
+          timerBox.classList.add("timer-danger");
+        } else if (stageRemainingSec <= 30) {
+          timerBox.classList.add("timer-warn");
+        }
+
+        // Степпер уровней внутри этапа
+        const stepper = document.getElementById("levelStepper");
+        const stepsMeta = [
+          { idx: 0, label: "1. Знание", sub: "Базовые определения" },
+          {
+            idx: 1,
+            label: "2. Понимание",
+            sub: reqLevels === 2 ? "🎯 Даёт ЗАЧЁТ этапа (+1 балл)" : "Анализ связей и примеров"
+          },
+          {
+            idx: 2,
+            label: "3. Применение",
+            sub: reqLevels === 3 ? "🎯 Даёт ЗАЧЁТ этапа (+1 балл)" : "Практический кейс"
+          },
+          { idx: 3, label: "⚡ Бонус-тренажёр", sub: "Задания с защитой от кликов" }
+        ];
+
+        stepper.innerHTML = stepsMeta.map(function (m) {
+          const done = stState.levelsCompleted > m.idx;
+          const active = stState.levelsCompleted === m.idx;
+          let boxCls = "border-slate-200 bg-slate-100 text-slate-400";
+          let badge = "🔒";
+
+          if (done) {
+            boxCls = "border-emerald-300 bg-emerald-50 text-emerald-900";
+            badge = "✅";
+          } else if (active) {
+            boxCls = m.idx === 3
+              ? "border-indigo-400 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-100"
+              : "border-blue-500 bg-blue-50 text-slate-900 ring-2 ring-blue-100";
+            badge = m.idx === 3 ? "⚡" : "▶";
+          }
+
+          return (
+            '<div class="rounded-xl border px-3.5 py-2.5 flex items-center justify-between ' + boxCls + '">' +
+              '<div>' +
+                '<div class="text-xs font-extrabold">' + m.label + '</div>' +
+                '<div class="text-[11px] opacity-85">' + m.sub + '</div>' +
+              '</div>' +
+              '<span class="text-base font-bold">' + badge + '</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderWorkspace() {
+        const workspace = document.getElementById("taskWorkspace");
+        if (!workspace || !currentTaskData || activeStageIndex < 0) return;
+
+        const stState = appState.stages[activeStageIndex];
+        const reqLevels = getRequiredLevelsForPass();
+        const isBonusMode = stState.levelsCompleted >= 3;
+
+        // Если активна штрафная пауза после ошибки
+        if (cooldownRemainingSec > 0) {
+          workspace.innerHTML =
+            '<div class="my-auto py-8 text-center max-w-2xl mx-auto">' +
+              '<div class="w-14 h-14 rounded-2xl bg-rose-100 border border-rose-300 text-rose-700 flex items-center justify-center text-2xl font-black mx-auto mb-4">!</div>' +
+              '<h3 class="text-xl font-black text-slate-900 mb-2">Ответ неверный — сверьтесь с учебником</h3>' +
+              '<p class="text-sm text-slate-600 mb-5">' +
+                'Защита от угадывания: при повторных ошибках время паузы увеличивается (сейчас ошибок подряд: <b>' + appState.consecutiveErrors + '</b>), а вариант задания заменяется.' +
+              '</p>' +
+              '<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-left text-sm text-amber-950 mb-6">' +
+                '<div class="font-extrabold uppercase text-xs text-amber-800 mb-1">📖 Подсказка по учебнику:</div>' +
+                '<div>' + lastErrorHintText + '</div>' +
+              '</div>' +
+              '<div class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white font-mono-code text-sm font-bold">' +
+                '<span>Новое задание откроется через:</span>' +
+                '<span id="cooldownSecSpan" class="text-amber-400 text-lg">' + cooldownRemainingSec + ' с</span>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        let statusBanner = "";
+        if (isBonusMode) {
+          statusBanner =
+            '<div class="mb-4 px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">' +
+              '<span class="font-extrabold">✅ Все 3 основных уровня этапа пройдены! Вы работаете в режиме бонус-тренажёра (включена 5-секундная защита от прокликивания).</span>' +
+              '<span class="font-mono-code font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-lg">Решено бонусов на этапе: +' + stState.bonusSolvedInStage + '</span>' +
+            '</div>';
+        } else {
+          const isTargetStepNow = (stState.levelsCompleted + 1) === reqLevels;
+          if (isTargetStepNow) {
+            statusBanner =
+              '<div class="mb-4 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">' +
+                '🎯 Успешное выполнение этого задания (' + reqLevels + '-й уровень из 3) переключит флаг этапа на ДОСТАТОЧНО (+1 балл)!' +
+              '</div>';
+          }
+        }
+
+        let bodyHtml = "";
+
+        if (currentTaskData.type === "single") {
+          bodyHtml =
+            '<div class="flex flex-col gap-2.5 my-4" id="optionsListContainer">' +
+              currentTaskData.options.map(function (opt, idx) {
+                const isSel = selectedSingleIndex === idx;
+                return (
+                  '<button type="button" data-single-idx="' + idx + '" class="option-card ' + (isSel ? "selected" : "") + '">' +
+                    '<span class="option-indicator">✓</span>' +
+                    '<span class="font-medium">' + opt.label + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "multi") {
+          bodyHtml =
+            '<div class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 inline-block mb-2">' +
+              'Отметьте все подходящие варианты (несколько ответов) и нажмите «Проверить ответ»' +
+            '</div>' +
+            '<div class="flex flex-col gap-2.5 my-3" id="optionsListContainer">' +
+              currentTaskData.options.map(function (opt, idx) {
+                const isSel = !!selectedMultiIndices[idx];
+                return (
+                  '<button type="button" data-multi-idx="' + idx + '" class="option-card ' + (isSel ? "selected" : "") + '">' +
+                    '<span class="option-indicator">✓</span>' +
+                    '<span class="font-medium">' + opt.label + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "matching") {
+          bodyHtml =
+            '<div class="flex flex-col gap-3 my-4" id="matchingListContainer">' +
+              currentTaskData.pairs.map(function (pair, pIdx) {
+                const optionsHtml =
+                  '<option value="">— Выберите соответствие —</option>' +
+                  currentTaskData.choices.map(function (ch) {
+                    return '<option value="' + ch.replace(/"/g, "&quot;") + '">' + ch + '</option>';
+                  }).join("");
+                return (
+                  '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">' +
+                    '<div class="md:col-span-7 text-sm font-semibold text-slate-800">' + pair.left + '</div>' +
+                    '<div class="md:col-span-5">' +
+                      '<select data-pair-idx="' + pIdx + '" class="pair-select">' + optionsHtml + '</select>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "input") {
+          bodyHtml =
+            '<div class="my-4 max-w-xl">' +
+              (currentTaskData.helperAlphabet
+                ? '<div class="font-mono-code text-xs bg-slate-100 border border-slate-300 rounded-xl p-3 mb-3 text-slate-700 font-bold tracking-wider">' + currentTaskData.helperAlphabet + '</div>'
+                : "") +
+              '<input type="text" id="taskTextInput" class="code-input font-mono-code uppercase" autocomplete="off" placeholder="' + (currentTaskData.placeholder || "Введите ответ...") + '" />' +
+            '</div>';
+        }
+
+        workspace.innerHTML =
+          '<div>' +
+            statusBanner +
+            '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">' +
+                currentTaskData.badge +
+              '</span>' +
+            '</div>' +
+            '<h3 class="text-lg md:text-xl font-extrabold text-slate-900 leading-snug mb-2">' +
+              currentTaskData.prompt +
+            '</h3>' +
+            bodyHtml +
+          '</div>' +
+          '<div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 mt-4">' +
+            '<div id="validationWarning" class="text-xs font-bold text-rose-600"></div>' +
+            '<button type="button" id="submitTaskBtn" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">' +
+              'Проверить ответ →' +
+            '</button>' +
+          '</div>';
+
+        updateSubmitButtonLockState();
+        attachWorkspaceEvents();
+      }
+
+      function attachWorkspaceEvents() {
+        const workspace = document.getElementById("taskWorkspace");
+        if (!workspace || !currentTaskData) return;
+
+        // Одиночный выбор (переключаем классы без полной перерисовки DOM, чтобы не сбивать фокус)
+        const singleBtns = workspace.querySelectorAll("button[data-single-idx]");
+        for (let i = 0; i < singleBtns.length; i++) {
+          singleBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-single-idx"), 10);
+            selectedSingleIndex = idx;
+            for (let j = 0; j < singleBtns.length; j++) {
+              singleBtns[j].classList.toggle("selected", j === idx);
+            }
+          });
+        }
+
+        // Множественный выбор
+        const multiBtns = workspace.querySelectorAll("button[data-multi-idx]");
+        for (let i = 0; i < multiBtns.length; i++) {
+          multiBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-multi-idx"), 10);
+            selectedMultiIndices[idx] = !selectedMultiIndices[idx];
+            this.classList.toggle("selected", !!selectedMultiIndices[idx]);
+          });
+        }
+
+        // Поле ввода по Enter
+        const textInput = document.getElementById("taskTextInput");
+        if (textInput) {
+          textInput.focus();
+          textInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              evaluateCurrentAnswer();
+            }
+          });
+        }
+
+        const submitBtn = document.getElementById("submitTaskBtn");
+        if (submitBtn) {
+          submitBtn.addEventListener("click", evaluateCurrentAnswer);
+        }
+      }
+
+      function evaluateCurrentAnswer() {
+        if (!currentTaskData || activeStageIndex < 0) return;
+        if (readingLockRemainingSec > 0 || cooldownRemainingSec > 0 || isEvaluatingAnswer || appState.isPaused) {
+          return;
+        }
+
+        const warnEl = document.getElementById("validationWarning");
+        let isCorrect = false;
+
+        if (currentTaskData.type === "single") {
+          if (selectedSingleIndex === null) {
+            if (warnEl) warnEl.textContent = "Пожалуйста, выберите один из вариантов ответа.";
+            return;
+          }
+          isCorrect = !!currentTaskData.options[selectedSingleIndex].correct;
+        } else if (currentTaskData.type === "multi") {
+          const anyChosen = Object.keys(selectedMultiIndices).some(function (k) { return selectedMultiIndices[k]; });
+          if (!anyChosen) {
+            if (warnEl) warnEl.textContent = "Отметьте хотя бы один вариант.";
+            return;
+          }
+          isCorrect = currentTaskData.options.every(function (opt, idx) {
+            const chosen = !!selectedMultiIndices[idx];
+            return chosen === !!opt.correct;
+          });
+        } else if (currentTaskData.type === "matching") {
+          const selects = document.querySelectorAll("#matchingListContainer select[data-pair-idx]");
+          for (let i = 0; i < selects.length; i++) {
+            if (!selects[i].value) {
+              if (warnEl) warnEl.textContent = "Выберите значения во всех выпадающих списках.";
+              return;
+            }
+          }
+          isCorrect = true;
+          for (let i = 0; i < selects.length; i++) {
+            const pIdx = parseInt(selects[i].getAttribute("data-pair-idx"), 10);
+            if (selects[i].value !== currentTaskData.pairs[pIdx].right) {
+              isCorrect = false;
+              break;
+            }
+          }
+        } else if (currentTaskData.type === "input") {
+          const inp = document.getElementById("taskTextInput");
+          const val = inp ? inp.value.trim().toUpperCase() : "";
+          if (!val) {
+            if (warnEl) warnEl.textContent = "Введите ответ в текстовое поле.";
+            return;
+          }
+          isCorrect = val === String(currentTaskData.expectedAnswer).trim().toUpperCase();
+        }
+
+        isEvaluatingAnswer = true;
+
+        if (isCorrect) {
+          appState.consecutiveErrors = 0;
+          const stState = appState.stages[activeStageIndex];
+          if (stState.levelsCompleted < 3) {
+            stState.levelsCompleted += 1;
+          } else {
+            stState.bonusSolvedInStage += 1;
+            appState.bonusPoints += 1;
+          }
+          stState.passed = isStagePassed(stState);
+          saveState();
+          loadCurrentStageTask();
+        } else {
+          // Прогрессивный штраф за ошибки подряд (5 с -> 10 с -> 15 с)
+          appState.consecutiveErrors = (appState.consecutiveErrors || 0) + 1;
+          saveState();
+
+          const penaltySec = Math.min(15, 5 * appState.consecutiveErrors);
+          lastErrorHintText = currentTaskData.hintRef || "Проверьте определения в соответствующем параграфе учебника.";
+          cooldownRemainingSec = penaltySec;
+          renderWorkspace();
+
+          cooldownTimerId = setInterval(function () {
+            if (appState.isPaused) return;
+            cooldownRemainingSec -= 1;
+            const span = document.getElementById("cooldownSecSpan");
+            if (span && cooldownRemainingSec > 0) {
+              span.textContent = cooldownRemainingSec + " с";
+            }
+            if (cooldownRemainingSec <= 0) {
+              clearTaskTimers();
+              loadCurrentStageTask();
+            }
+          }, 1000);
+        }
+      }
+
+      function renderFinalScreen() {
+        const totalScore = appState.stages.filter(function (s) { return isStagePassed(s); }).length;
+        const totalLevels = appState.stages.reduce(function (acc, s) { return acc + s.levelsCompleted; }, 0);
+        const reqLevels = getRequiredLevelsForPass();
+
+        const finalScreenEl = document.getElementById("finalScreen");
+        const card = document.getElementById("finalCard");
+        const badge = document.getElementById("finalStatusBadge");
+        const giantScore = document.getElementById("finalGiantScore");
+
+        badge.textContent =
+          "УРОК ЗАВЕРШЁН (" +
+          (currentLessonMode === "60MIN"
+            ? "ВЕРСИЯ 60 МИН • ЗАЧЁТ ЗА 3 УРОВНЯ"
+            : "ВЕРСИЯ 35 МИН • ЗАЧЁТ ЗА 2 УРОВНЯ") +
+          ")";
+        giantScore.textContent = totalScore + " / 10";
+        document.getElementById("finalLevelsCount").textContent = totalLevels + " / 30";
+        document.getElementById("finalBonusCount").textContent = "+" + appState.bonusPoints;
+
+        if (totalScore >= 8) {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-emerald-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-emerald-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-emerald-100 text-emerald-800 border border-emerald-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-emerald-600";
+        } else if (totalScore >= 5) {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-amber-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-amber-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-amber-100 text-amber-900 border border-amber-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-amber-600";
+        } else {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-rose-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-rose-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-rose-100 text-rose-900 border border-rose-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-rose-600";
+        }
+
+        const breakdownEl = document.getElementById("finalStageBreakdown");
+        breakdownEl.innerHTML = STAGES_CONFIG.map(function (cfg, idx) {
+          const st = appState.stages[idx];
+          const ok = isStagePassed(st);
+          return (
+            '<div class="p-3 rounded-xl border ' + (ok ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-slate-50 border-slate-200 text-slate-500") + '">' +
+              '<div class="flex items-center justify-between text-xs font-extrabold mb-0.5">' +
+                '<span>Этап ' + cfg.id + '</span>' +
+                '<span class="font-mono-code px-1.5 py-0.5 rounded ' + (ok ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700") + '">' + (ok ? "+1 балл" : "0") + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] font-bold truncate">' + cfg.shortName + '</div>' +
+              '<div class="text-[10px] opacity-80 mt-0.5">Шагов: ' + st.levelsCompleted + '/3 (нужно ' + reqLevels + ')' + (st.bonusSolvedInStage > 0 ? " • Бонус +" + st.bonusSolvedInStage : "") + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      /***********************************************************************
+       * 6. ГЛАВНЫЙ ЦИКЛ СИНХРОНИЗАЦИИ И ИНИЦИАЛИЗАЦИЯ
+       ***********************************************************************/
+      function applyStaticMetaLabels() {
+        document.title = LESSON_META.chapterTitle;
+        document.getElementById("courseMetaBadge").textContent = LESSON_META.courseBadge;
+        document.getElementById("waitingChapterTitle").textContent = LESSON_META.chapterTitle;
+        document.getElementById("waitingChapterSubtitle").innerHTML = LESSON_META.chapterSubtitle;
+        document.getElementById("finalChapterTitle").textContent = LESSON_META.chapterTitle;
+      }
+
+      function tickMainLoop() {
+        const waitingScreenEl = document.getElementById("waitingScreen");
+        const lessonScreenEl = document.getElementById("lessonScreen");
+        const finalScreenEl = document.getElementById("finalScreen");
+        const pauseOverlayEl = document.getElementById("pauseOverlay");
+
+        const status = computeLessonStatus();
+        const nowTimeStr = status.now.toLocaleTimeString("ru-RU", { hour12: false });
+
+        if (status.state === "WAITING") {
+          waitingScreenEl.classList.remove("hidden");
+          lessonScreenEl.classList.add("hidden");
+          finalScreenEl.classList.add("hidden");
+          pauseOverlayEl.classList.add("hidden");
+
+          const ns = status.nextSlot;
+          document.getElementById("systemClockDisplay").textContent = nowTimeStr;
+          document.getElementById("waitingCountdown").textContent = formatHMS(status.secondsUntilStart);
+          document.getElementById("waitingTargetSlotLabel").textContent =
+            "ДО БЛИЖАЙШЕГО АВТОМАТИЧЕСКОГО СТАРТА УРОКА В " + ns.label + " ОСТАЛОСЬ:";
+          document.getElementById("waitingNearestStartInfo").textContent =
+            ns.label + " (версия " + ns.durationMin + " минут" + (ns.isTomorrow ? ", завтра" : "") + ")";
+          document.getElementById("waitingBadgeModeText").textContent =
+            "БЛИЖАЙШИЙ УРОК: " + ns.label + " (" + ns.durationMin + " МИН)";
+
+          const ruleEl = document.getElementById("waitingPassRuleDesc");
+          if (ns.mode === "60MIN") {
+            ruleEl.innerHTML =
+              'В версии на <b>60 минут (' + ns.label + ')</b> для зачёта этапа необходимо пройти <b>все 3 уровня</b> («Знание» → «Понимание» → «Применение»), чтобы флаг стал <b class="text-emerald-700">ДОСТАТОЧНЫМ (+1 балл)</b>.';
+          } else {
+            ruleEl.innerHTML =
+              'В версии на <b>35 минут (' + ns.label + ')</b> для зачёта этапа достаточно пройти <b>2 уровня из 3</b> («Знание» → «Понимание»), чтобы флаг стал <b class="text-emerald-700">ДОСТАТОЧНЫМ (+1 балл)</b>.';
+          }
+
+          activeStageIndex = -1;
+          return;
+        }
+
+        if (status.state === "FINISHED") {
+          waitingScreenEl.classList.add("hidden");
+          lessonScreenEl.classList.add("hidden");
+          pauseOverlayEl.classList.add("hidden");
+          finalScreenEl.classList.remove("hidden");
+          clearTaskTimers();
+          renderFinalScreen();
+          activeStageIndex = -1;
+          return;
+        }
+
+        // ACTIVE
+        waitingScreenEl.classList.add("hidden");
+        finalScreenEl.classList.add("hidden");
+        lessonScreenEl.classList.remove("hidden");
+
+        // Отображение оверлея паузы, если ученик поставил урок на паузу
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          pauseOverlayEl.classList.remove("hidden");
+          const pauseElapsedSec = Math.floor((Date.now() - appState.pauseStartedAtMs) / 1000);
+          const pauseRemainingSec = Math.max(0, MAX_PAUSE_SECONDS - pauseElapsedSec);
+          document.getElementById("pauseCountdownDisplay").textContent = formatMS(pauseRemainingSec);
+        } else {
+          pauseOverlayEl.classList.add("hidden");
+        }
+
+        const elapsed = status.elapsedSec;
+        let foundStageIdx = -1;
+        for (let i = 0; i < STAGES_CONFIG.length; i++) {
+          if (elapsed >= STAGES_CONFIG[i].startOffsetSec && elapsed < STAGES_CONFIG[i].endOffsetSec) {
+            foundStageIdx = i;
+            break;
+          }
+        }
+        if (foundStageIdx === -1) {
+          foundStageIdx = STAGES_CONFIG.length - 1;
+        }
+
+        const stageCfg = STAGES_CONFIG[foundStageIdx];
+        const stageRemainingSec = stageCfg.endOffsetSec - elapsed;
+
+        if (foundStageIdx !== activeStageIndex) {
+          activeStageIndex = foundStageIdx;
+          loadCurrentStageTask();
+        }
+
+        updateHeaderAndStepper(activeStageIndex, stageRemainingSec);
+      }
+
+      function initControls() {
+        const panel = document.getElementById("teacherPanel");
+        const waitingBadge = document.getElementById("secretTeacherBadge");
+        const headerBadge = document.getElementById("headerStageBadge");
+        let clickCount = 0;
+        let clickTimer = null;
+
+        function handleSecretClick() {
+          clickCount += 1;
+          if (clickTimer) clearTimeout(clickTimer);
+          if (clickCount >= 5) {
+            panel.classList.toggle("hidden");
+            clickCount = 0;
+          } else {
+            clickTimer = setTimeout(function () {
+              clickCount = 0;
+            }, 1800);
+          }
+        }
+
+        if (waitingBadge) waitingBadge.addEventListener("click", handleSecretClick);
+        if (headerBadge) headerBadge.addEventListener("click", handleSecretClick);
+
+        window.addEventListener("keydown", function (e) {
+          if (e.altKey && (e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы")) {
+            e.preventDefault();
+            panel.classList.toggle("hidden");
+          }
+        });
+
+        // Кнопки паузы ученика
+        const pauseBtn = document.getElementById("btnStudentPause");
+        if (pauseBtn) {
+          pauseBtn.addEventListener("click", startStudentPause);
+        }
+        const resumeBtn = document.getElementById("btnResumeFromPause");
+        if (resumeBtn) {
+          resumeBtn.addEventListener("click", resumeFromStudentPause);
+        }
+
+        // Кнопки панели учителя
+        document.getElementById("closeTeacherPanelBtn").addEventListener("click", function () {
+          panel.classList.add("hidden");
+        });
+
+        document.getElementById("btnForceStart60").addEventListener("click", function () {
+          applyLessonModeTimings("60MIN");
+          appState.totalPausedMs = 0;
+          appState.isPaused = false;
+          appState.pauseStartedAtMs = null;
+          saveState();
+          timeMode = "FORCE_LESSON";
+          forcedStartTimestampMs = Date.now();
+          activeStageIndex = -1;
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceStart35").addEventListener("click", function () {
+          applyLessonModeTimings("35MIN");
+          appState.totalPausedMs = 0;
+          appState.isPaused = false;
+          appState.pauseStartedAtMs = null;
+          saveState();
+          timeMode = "FORCE_LESSON";
+          forcedStartTimestampMs = Date.now();
+          activeStageIndex = -1;
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceWaiting").addEventListener("click", function () {
+          timeMode = "AUTO";
+          forcedStartTimestampMs = null;
+          lockNextUpcomingSlotOnStartup();
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceEndScreen").addEventListener("click", function () {
+          timeMode = "FORCE_FINAL";
+          tickMainLoop();
+        });
+
+        document.getElementById("btnResetProgress").addEventListener("click", function () {
+          try {
+            sessionStorage.removeItem(LESSON_META.StorageKey);
+          } catch (err) {}
+          appState = createFreshState();
+          saveState();
+          activeStageIndex = -1;
+          if (timeMode === "FORCE_LESSON") {
+            forcedStartTimestampMs = Date.now();
+          }
+          tickMainLoop();
+        });
+
+        const jumpContainer = document.getElementById("teacherStageJump");
+        jumpContainer.innerHTML = STAGES_CONFIG.map(function (s, idx) {
+          return (
+            '<button type="button" data-jump="' + idx + '" class="bg-slate-800 hover:bg-blue-600 text-white text-xs font-bold py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">' +
+              'Эт. ' + s.id +
+            '</button>'
+          );
+        }).join("");
+
+        const jumpBtns = jumpContainer.querySelectorAll("button[data-jump]");
+        for (let i = 0; i < jumpBtns.length; i++) {
+          jumpBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-jump"), 10);
+            appState.totalPausedMs = 0;
+            appState.isPaused = false;
+            appState.pauseStartedAtMs = null;
+            saveState();
+            timeMode = "FORCE_LESSON";
+            forcedStartTimestampMs = Date.now() - STAGES_CONFIG[idx].startOffsetSec * 1000;
+            activeStageIndex = -1;
+            tickMainLoop();
+          });
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        applyStaticMetaLabels();
+        initControls();
+        tickMainLoop();
+        setInterval(tickMainLoop, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
